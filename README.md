@@ -4,15 +4,15 @@
 
 # Lingua
 
-Proyek Deep Learning dan Speech Recognition untuk membantu mahasiswa memahami pembicara bahasa Indonesia dan Inggris. Model A dan Model B sudah diuji; aplikasi masih dalam pengembangan.
+Proyek Deep Learning dan Speech Recognition untuk membantu mahasiswa mengikuti pembicara bahasa Indonesia atau Inggris melalui transkripsi langsung yang diproses secara lokal.
 
-Tujuan aplikasi: menampilkan transkrip saat pembicara masih berbicara dan menyediakan subtitle terjemahan. Pengenalan suara dijalankan secara lokal. Ukur akurasi, kecepatan, dan tanggapan pengguna nyata; jangan membuat hasil pengujian.
+Tujuan aplikasi: menampilkan transkrip bahasa Indonesia atau Inggris saat pembicara masih berbicara. Pengenalan suara dijalankan secara lokal. Ukur akurasi, kecepatan, dan tanggapan pengguna nyata; jangan membuat hasil pengujian.
 
 ## Mulai
 
 1. Unduh Google FLEURS Indonesia dan Inggris: lihat [panduan data](data/README.md).
 2. Periksa data dan kembangkan model di [notebooks/](notebooks/).
-3. Jalankan antarmuka awal melalui [panduan app](app/README.md). Model dan terjemahan belum terhubung.
+3. Jalankan aplikasi melalui [panduan app](app/README.md). Transkripsi lokal memakai model E2 noise, yang tersimpan di folder run lama `E3`.
 
 Data tidak disimpan di Git; setiap anggota perlu mengunduhnya sendiri.
 
@@ -20,10 +20,10 @@ Kriteria tugas dan hal yang belum terpenuhi ada di [kriteria final project](docs
 
 ## Status eksperimen
 
-Model A dilatih 35 epoch; checkpoint terbaik pada dev adalah epoch 25. Model B dilatih 6 epoch; checkpoint terbaik pada dev adalah epoch 3. Test sudah pernah dijalankan, sehingga hasilnya bersifat eksploratif. Lihat [rincian model](docs/MODEL.md).
+Notebook 03 membandingkan Model A dengan baseline Model B pada dev. Notebook 04 membandingkan baseline Model B dengan E1–E3; E2 dengan noise, epoch 6, memiliki rata-rata WER dev terendah (22,09%). Notebook 05 mengevaluasi model terpilih pada test dan notebook 06 membandingkan pemotongan audio. Lihat [rincian model dan keterbatasan hasil](docs/MODEL.md).
 
 ## Notebook lokal
 
-Notebook di `notebooks/` memakai data dari `data/`, menyimpan checkpoint di `checkpoints/`, dan menyimpan hasil di `results/`. Untuk memakai checkpoint Colab, salin `best.pt` Model A ke `checkpoints/model_a/` dan checkpoint Model B ke `checkpoints/model_b/whisper_base_lora_v1/`. Notebook 03 menyediakan sel instalasi dependensi. Training penuh ditujukan untuk Colab T4; GPU lokal 4 GB mungkin tidak cukup untuk batch yang sama.
+Notebook di `notebooks/` memakai data dari `data/`, checkpoint dari `checkpoints/`, dan menyimpan hasil di `results/`. Panduan dependensi dan lokasi tiap checkpoint ada di [panduan notebook](notebooks/README.md). Training penuh ditujukan untuk Colab T4; GPU lokal 4 GB mungkin tidak cukup untuk batch yang sama.
 
-Untuk menyiapkan Whisper Base dan checkpoint Model B di laptop, ikuti [panduan model lokal](app/README.md#siapkan-model-untuk-integrasi-nanti). Aplikasi saat ini belum menggunakan model tersebut.
+Untuk menyiapkan Whisper Base dan checkpoint E2 noise di laptop, ikuti [panduan aplikasi](app/README.md).

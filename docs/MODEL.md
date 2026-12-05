@@ -1,55 +1,44 @@
-# Model
+# Model dan hasil Lingua
 
-Bandingkan Model A (CNN + BiGRU + CTC dari awal) dan Model B (Whisper Base multilingual dengan LoRA fine-tuning). Keduanya sudah dilatih dan dievaluasi; Whisper asli juga sudah diuji sebagai pembanding.
+Model A adalah CNN + BiGRU + CTC yang dilatih dari awal. Model B adalah Whisper Base multilingual dengan adapter LoRA. Notebook 03 membandingkan keduanya pada dev; Model B dipilih untuk eksperimen di notebook 04.
 
-Urutan notebook di [notebooks/](../notebooks): verifikasi data, Model A, Model B, lalu test akhir. Versi Colab notebook test akhir sedang diuji. Gunakan dev saat memilih konfigurasi; test sudah pernah dibuka dalam eksperimen sebelumnya.
+| Model | Checkpoint terbaik | Parameter | WER dev Indonesia | WER dev Inggris |
+| --- | --- | ---: | ---: | ---: |
+| Model A | Epoch 24 | 1.854.199 | 87,02% | 94,70% |
+| Baseline Model B | Epoch 3 | 72.888.832 | 32,71% | 12,23% |
 
-Gunakan konfigurasi pilot berikut; uji satu langkah optimizer pada GPU sebelum training penuh. Bandingkan WER per bahasa, kecepatan dan memori di dev; aturan pemilihan satu model dan batas penerimaan masih perlu ditetapkan.
+Model A memakai AdamW, learning rate 1e-3, batch 32, dan maksimal 35 epoch. Baseline Model B memakai AdamW, learning rate 1e-4, batch 1 dengan akumulasi 8, maksimal 6 epoch, dan LoRA rank 8, alpha 16, dropout 0,05 pada `q_proj` dan `v_proj`. Adapter memiliki 294.912 parameter yang dilatih. Whisper Base asli merupakan referensi pretrained, sedangkan baseline eksperimen adalah Model B yang sudah menggunakan LoRA.
 
-## Konfigurasi pilot
+## Eksperimen Model B
 
-| Pengaturan | Model A: dari awal | Model B: LoRA fine-tuning |
-| --- | --- | --- |
-| Arsitektur | 2 CNN, 2 BiGRU (256 unit per arah), linear CTC | Whisper Base multilingual bawaan |
-| Optimizer dan learning rate | AdamW, 0,001 | AdamW, 0,0001 |
-| Batch awal | 32 sampel pada run Colab | 1 sampel, akumulasi 8 langkah (efektif 8) |
-| Batas percobaan | 35 epoch | 6 epoch |
+Setiap run dimulai dari bobot Whisper Base pretrained yang sama, dengan satu pengaturan berbeda dari baseline. Folder checkpoint mempertahankan nama run lama.
 
-Target training: Google Colab Pro dengan NVIDIA T4 (16 GB VRAM), jika tersedia. GPU laptop RTX 3050 Ti (4 GB) dapat digunakan untuk pengujian lokal. Run Colab A memakai CNN 80 → 64 → 128, dua BiGRU dan 1.854.199 parameter. Adapter LoRA B memakai rank 8, alpha 16, dropout 0,05, pada `q_proj` dan `v_proj`. Uji latensi dan memori aplikasi pada perangkat deployment secara terpisah.
+| Kondisi | Perubahan dari baseline | Folder run lama | Epoch terbaik | WER dev ID | WER dev EN | Rata-rata WER dev | Waktu training |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline | Tidak ada noise | `E1` | 3 | 32,71% | 12,23% | 22,47% | 63,57 menit |
+| E1 | Learning rate 5e-5 | `E2` | 4 | 39,12% | 11,89% | 25,51% | 63,27 menit |
+| E2 | Noise Gaussian sintetis, SNR 15 dB, peluang 50% pada train | `E3` | 6 | 31,77% | 12,41% | 22,09% | 69,85 menit |
+| E3 | Dropout LoRA 0,10 | `E3_dropout_010` | 5 | 32,80% | 12,74% | 22,77% | 63,07 menit |
 
-## Hasil awal Model A
+E2 noise dipilih berdasarkan rata-rata WER dev kedua bahasa. Noise sintetis saat training belum membuktikan ketahanan terhadap kebisingan kelas sebenarnya. WER train dihitung pada subset tetap 100 audio per bahasa, sedangkan WER dev menggunakan seluruh dev; loss train dan dev juga dihitung dalam kondisi berbeda.
 
-Run Colab memakai 5.181 sampel train, 744 dev, AdamW dengan learning rate 0,001 dan batch 32. Hasil berikut berasal dari 20 epoch pertama, ketika checkpoint terbaik menurut rata-rata WER dev adalah epoch 20. Percobaan dilanjutkan sampai epoch 35; checkpoint terbaik menjadi epoch 25.
+## Evaluasi test dan pemotongan
 
-| Data | Bahasa | WER | CER |
-| --- | --- | ---: | ---: |
-| Dev | Indonesia | 89,1% | 34,0% |
-| Dev | Inggris | 95,4% | 54,3% |
-| Test eksploratif | Indonesia | 89,3% | 33,3% |
-| Test eksploratif | Inggris | 94,8% | 53,3% |
+Notebook 05 melaporkan hasil test E2 noise, epoch 6, pada 687 audio Indonesia dan 647 audio Inggris: WER/CER Indonesia 35,73%/12,92% dan Inggris 14,66%/6,59%.
 
-Rata-rata WER kedua bahasa 92,3% pada dev dan 92,1% pada test. Hasil ini belum layak untuk subtitle. Test sudah dibuka saat eksperimen awal, sehingga bukan lagi test yang belum pernah dilihat untuk pemilihan berikutnya. Gunakan dev untuk membandingkan konfigurasi dan laporkan keterbatasan test.
+Notebook 06 menguji ulang checkpoint yang sama pada 687 rekaman Indonesia dan 647 rekaman Inggris, tanpa menambahkan noise pada input. Keempat metode mencakup semua rekaman dan menghasilkan 5.336 prediksi.
 
-## Hasil awal Model B
+| Metode | WER Indonesia | WER Inggris | Rata-rata WER |
+|---|---:|---:|---:|
+| Audio utuh | 35,73% | 14,66% | 25,20% |
+| 3 detik | 59,21% | 52,47% | 55,84% |
+| 4 detik | 47,44% | 42,17% | 44,80% |
+| 4 detik + overlap 1 detik | 57,53% | 34,41% | 45,97% |
 
-Training berlangsung 6 epoch; checkpoint epoch 3 dipilih berdasarkan rata-rata WER dev kedua bahasa (22,5%).
+Pada evaluasi lama, ambang amplitudo 0,005 membuat transkrip audio utuh kosong untuk 120 dari 647 rekaman Inggris. Setelah ambang tersebut dihapus dari notebook, WER dan CER audio utuh untuk kedua bahasa sama dengan Notebook 05. Potongan 4 detik tanpa overlap dipertahankan di aplikasi karena WER Indonesia dan rata-rata WER keduanya paling rendah di antara metode potongan. Data test FLEURS ikut memengaruhi pilihan metode, sehingga estimasi akhir yang independen memerlukan data lain. [Hasil Colab Notebook 06](https://colab.research.google.com/drive/1yQl22FW6yGGwCUGfbkV0Nl7LMzmH54YE#scrollTo=TZ-L-1XZkL9c)
 
-| Data | Bahasa | WER | CER |
-| --- | --- | ---: | ---: |
-| Dev | Indonesia | 32,7% | 9,8% |
-| Dev | Inggris | 12,2% | 5,3% |
-| Test eksploratif | Indonesia | 32,1% | 9,4% |
-| Test eksploratif | Inggris | 14,6% | 6,0% |
+## Aplikasi
 
-Notebook test akhir membandingkan ulang checkpoint yang dipilih berdasarkan dev pada 1.334 sampel test:
+Aplikasi menggunakan checkpoint E2 noise (folder lama `E3`), epoch 6. Transkripsi berjalan lokal pada CPU dengan potongan 4 detik tanpa overlap. Aplikasi masih menggunakan ambang amplitudo 0,005. Noise input opsional dan nonaktif secara default. Ukur latency dan akurasi pada perangkat aplikasi serta lakukan pengujian pengguna sebelum menarik kesimpulan mengenai penggunaan nyata.
 
-| Model | Bahasa | WER | CER |
-| --- | --- | ---: | ---: |
-| Whisper asli | Indonesia | 41,9% | 14,3% |
-| Whisper asli | Inggris | 11,4% | 5,6% |
-| Model A, epoch 25 | Indonesia | 88,3% | 33,6% |
-| Model A, epoch 25 | Inggris | 94,3% | 51,6% |
-| Model B, epoch 3 | Indonesia | 32,1% | 9,4% |
-| Model B, epoch 3 | Inggris | 14,6% | 6,0% |
-
-Hasil test bersifat eksploratif karena data test sudah pernah dibuka. Penerjemahan, latensi mikrofon dan uji pengguna belum dievaluasi. Checkpoint Model A ada di `MyDrive/Lingua_training_76fce63f/checkpoints/model_a/`.
+Lihat [panduan notebook](../notebooks/README.md) untuk path data dan checkpoint, serta [panduan aplikasi](../app/README.md) untuk menjalankannya.

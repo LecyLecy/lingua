@@ -1,8 +1,7 @@
 'use strict';
 
 const source = document.querySelector('#source-language');
-const target = document.querySelector('#target-language');
-const swap = document.querySelector('#swap');
+const noiseEnabled = document.querySelector('#noise-enabled');
 const record = document.querySelector('#record');
 const recordLabel = document.querySelector('#record-label');
 const sessionLabel = document.querySelector('#session-label');
@@ -10,53 +9,109 @@ const badge = document.querySelector('.session-badge');
 const notice = document.querySelector('#notice');
 const timer = document.querySelector('#timer');
 const bars = [...document.querySelectorAll('#sound-bars i')];
+const recordingPanel = document.querySelector('#recording-panel');
+const recordingPlayback = document.querySelector('#recording-playback');
 let stream = null;
 let context = null;
 let animation = null;
 let clock = null;
 let starting = false;
 let requestId = 0;
+let socket = null;
+let audioProcessor = null;
+let pendingSamples = [];
+let waitingForModel = false;
+let runningText = '';
+let finishing = false;
+let recorder = null;
+let recordingUrl = null;
+let recordingGeneration = 0;
+
+function finishRecording() {
+  if (recorder && recorder.state !== 'inactive') recorder.stop();
+  recorder = null;
+}
+
+function startRecording(activeStream) {
+  if (!window.MediaRecorder) return false;
+  const currentGeneration = ++recordingGeneration;
+  const parts = [];
+  const currentRecorder = new MediaRecorder(activeStream);
+  currentRecorder.ondataavailable = event => { if (event.data.size) parts.push(event.data); };
+  currentRecorder.onstop = () => {
+    if (currentGeneration !== recordingGeneration || !parts.length) return;
+    const blob = new Blob(parts, { type: currentRecorder.mimeType || parts[0].type });
+    if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+    recordingUrl = URL.createObjectURL(blob);
+    recordingPlayback.src = recordingUrl;
+    recordingPanel.hidden = false;
+  };
+  currentRecorder.onerror = () => setNotice('Rekaman tidak dapat disimpan di browser; transkripsi tetap berjalan.', true);
+  currentRecorder.start();
+  recorder = currentRecorder;
+  recordingPlayback.pause();
+  recordingPanel.hidden = true;
+  return true;
+}
+
+function sendPending(count) {
+  const chunk = pendingSamples.splice(0, count);
+  const pcm = new Int16Array(chunk.length);
+  for (let i = 0; i < chunk.length; i++) pcm[i] = Math.max(-32768, Math.min(32767, Math.round(chunk[i] * 32767)));
+  waitingForModel = true;
+  socket.send(pcm.buffer);
+}
+
+function finishCapture() {
+  finishing = true;
+  finishRecording();
+  record.disabled = true;
+  recordLabel.textContent = 'Menyelesaikan transkripsi...';
+  if (audioProcessor) { audioProcessor.onaudioprocess = null; audioProcessor.disconnect(); audioProcessor = null; }
+  if (stream) stream.getTracks().forEach(track => { track.onended = null; track.stop(); });
+  if (!waitingForModel) {
+    if (pendingSamples.length >= 4800 && socket?.readyState === WebSocket.OPEN) sendPending(Math.min(pendingSamples.length, 64000));
+    else stopSession();
+  }
+}
 
 const languageName = { id: 'INDONESIA', en: 'INGGRIS' };
-const defaultNotice = 'Model belum terhubung. Kamu bisa mencoba mikrofon, tetapi subtitle belum tersedia.';
+const defaultNotice = 'Transkripsi diproses secara lokal di perangkat ini.';
 
 function setNotice(message, isError = false) {
   notice.classList.toggle('error', isError);
   notice.querySelector('span:last-child').textContent = message;
 }
 
-function updateLanguages(changed) {
-  if (source.value === target.value) {
-    if (changed === source) target.value = source.value === 'id' ? 'en' : 'id';
-    else source.value = target.value === 'id' ? 'en' : 'id';
-  }
-  document.querySelector('#source-icon').textContent = source.value.toUpperCase();
-  document.querySelector('#target-icon').textContent = target.value.toUpperCase();
-  document.querySelector('#source-caption-label').textContent = `SUBTITLE ASLI · ${languageName[source.value]}`;
-  document.querySelector('#target-caption-label').textContent = `TERJEMAHAN · ${languageName[target.value]}`;
+function updateLanguages() {
+  document.querySelector('#source-icon').src = source.value === 'id' ? '/static/flag-indonesia.svg' : '/static/flag-england.svg';
+  document.querySelector('#source-caption-label').textContent = `Transkrip · ${languageName[source.value]}`;
 }
 
-source.addEventListener('change', () => updateLanguages(source));
-target.addEventListener('change', () => updateLanguages(target));
-swap.addEventListener('click', () => {
-  [source.value, target.value] = [target.value, source.value];
-  updateLanguages(source);
-});
+source.addEventListener('change', updateLanguages);
 
 function stopSession(message = defaultNotice, isError = false) {
   requestId += 1;
   starting = false;
+  finishRecording();
   if (animation !== null) cancelAnimationFrame(animation);
   if (clock !== null) clearInterval(clock);
   animation = null;
   clock = null;
+  if (audioProcessor) { audioProcessor.onaudioprocess = null; audioProcessor.disconnect(); }
+  audioProcessor = null;
+  if (socket) { socket.onclose = null; socket.close(); }
+  socket = null;
+  pendingSamples = [];
+  waitingForModel = false;
+  finishing = false;
   if (stream) stream.getTracks().forEach(track => { track.onended = null; track.stop(); });
   stream = null;
   if (context) context.close().catch(() => {});
   context = null;
   bars.forEach(bar => { bar.style.height = '3px'; });
   record.disabled = false;
-  source.disabled = target.disabled = swap.disabled = false;
+  source.disabled = noiseEnabled.disabled = false;
   record.classList.remove('stop');
   recordLabel.textContent = 'Mulai mendengarkan';
   sessionLabel.textContent = 'Siap dimulai';
@@ -86,6 +141,8 @@ async function startSession() {
   recordLabel.textContent = 'Menunggu izin mikrofon...';
   setNotice('Izinkan akses mikrofon di browser untuk melanjutkan.');
   try {
+    const status = await fetch('/api/status').then(response => response.json());
+    if (!status.recognition_available) throw new Error('model');
     const newStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
     if (thisRequest !== requestId) { newStream.getTracks().forEach(track => track.stop()); return; }
     stream = newStream;
@@ -93,6 +150,56 @@ async function startSession() {
     if (context.state === 'suspended') await context.resume();
     if (thisRequest !== requestId) return;
     const input = context.createMediaStreamSource(stream);
+    const sessionSocket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/transcribe`);
+    socket = sessionSocket;
+    await new Promise((resolve, reject) => {
+      sessionSocket.onopen = () => sessionSocket.send(JSON.stringify({language: source.value, noise: noiseEnabled.checked}));
+      sessionSocket.onerror = () => reject(new Error('socket'));
+      sessionSocket.onmessage = event => {
+        const message = JSON.parse(event.data);
+        if (message.error) { reject(new Error(message.error)); stopSession(message.error, true); return; }
+        if (message.ready) { resolve(); return; }
+        waitingForModel = false;
+        if (message.text) {
+          runningText = message.text;
+          const caption = document.querySelector('#source-caption');
+          caption.classList.remove('caption-placeholder');
+          caption.textContent = runningText;
+        }
+        if (finishing) {
+          if (pendingSamples.length >= 4800) sendPending(Math.min(pendingSamples.length, 64000));
+          else stopSession();
+        }
+      };
+      sessionSocket.onclose = () => { if (stream) stopSession('Koneksi transkripsi terputus.', true); };
+    });
+    if (thisRequest !== requestId) return;
+    let recordingStarted = false;
+    try { recordingStarted = startRecording(stream); }
+    catch (error) { console.error('Rekaman tidak tersedia:', error); }
+    runningText = '';
+    document.querySelector('#source-caption').textContent = 'Mendengarkan...';
+    document.querySelector('#source-caption').classList.add('caption-placeholder');
+    audioProcessor = context.createScriptProcessor(4096, 1, 1);
+    const ratio = context.sampleRate / 16000;
+    let position = 0;
+    audioProcessor.onaudioprocess = event => {
+      const inputSamples = event.inputBuffer.getChannelData(0);
+      while (position < inputSamples.length) {
+        pendingSamples.push(inputSamples[Math.floor(position)]);
+        position += ratio;
+      }
+      position -= inputSamples.length;
+      if (pendingSamples.length >= 64000 && !waitingForModel && socket?.readyState === WebSocket.OPEN) {
+        sendPending(64000);
+      }
+      if (pendingSamples.length > 160000) {
+        pendingSamples.splice(0, pendingSamples.length - 160000);
+        setNotice('Pemrosesan lebih lambat dari suara; sebagian audio terlewat.', true);
+      }
+    };
+    input.connect(audioProcessor);
+    audioProcessor.connect(context.destination);
     const analyser = context.createAnalyser();
     analyser.fftSize = 256;
     input.connect(analyser);
@@ -113,7 +220,7 @@ async function startSession() {
       const seconds = Math.floor((Date.now() - started) / 1000);
       timer.textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
     }, 1000);
-    source.disabled = target.disabled = swap.disabled = true;
+    source.disabled = noiseEnabled.disabled = true;
     badge.classList.add('active');
     sessionLabel.textContent = 'Mikrofon aktif';
     record.classList.add('stop');
@@ -121,14 +228,18 @@ async function startSession() {
     document.querySelector('#sound-label').textContent = 'Mikrofon aktif';
     document.querySelector('#action-title').textContent = 'Mikrofon sedang aktif';
     document.querySelector('#action-description').textContent = 'Tekan berhenti untuk mematikan mikrofon.';
-    setNotice('Mikrofon aktif. Model belum terhubung, sehingga subtitle belum tersedia.');
+    setNotice(!recordingStarted ? 'Browser tidak dapat merekam sesi; transkripsi tetap berjalan.' : noiseEnabled.checked ? 'Mikrofon aktif. Noise sintetis diaktifkan untuk pengujian.' : 'Mikrofon aktif. Transkripsi diproses di perangkat ini.', !recordingStarted);
   } catch (error) {
-    if (thisRequest === requestId) stopSession(errorMessage(error), true);
+    if (thisRequest === requestId) stopSession(error.message === 'model' ? 'Model belum siap. Periksa server dan checkpoint.' : errorMessage(error), true);
   } finally {
     if (thisRequest === requestId) { starting = false; record.disabled = false; }
   }
 }
 
-record.addEventListener('click', () => { if (stream) stopSession(); else startSession(); });
-window.addEventListener('pagehide', () => stopSession());
-updateLanguages(source);
+record.addEventListener('click', () => { if (stream) finishCapture(); else startSession(); });
+window.addEventListener('pagehide', () => {
+  recordingGeneration += 1;
+  stopSession();
+  if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+});
+updateLanguages();

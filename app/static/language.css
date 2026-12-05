@@ -1,0 +1,28 @@
+.language-row { grid-template-columns: minmax(0, 1fr); max-width: 480px; }
+.language-flag { display: block; width: 30px; height: 20px; object-fit: cover; border: 1px solid #d5deeb; border-radius: 3px; flex: none; }
+.test-language-wrap { display: inline-flex; align-items: center; gap: 10px; }
+.noise-option { display: flex; align-items: flex-start; gap: 10px; margin: -7px 0 20px; color: #34466d; font-size: 12px; cursor: pointer; }
+.noise-option input { accent-color: #4e79e6; margin-top: 2px; }
+.noise-option span { display: grid; gap: 4px; }
+.noise-option small { color: #74859b; line-height: 1.5; }
+.advanced-options { margin: -5px 0 20px; font-size: 13px; color: #53698b; }
+.advanced-options summary { cursor: pointer; width: fit-content; font-weight: 700; padding: 6px 0; }
+.advanced-options summary:focus-visible { outline: 3px solid #91b1ff; outline-offset: 3px; }
+.advanced-options .noise-option { margin: 10px 0 2px; padding: 14px; border-radius: 10px; background: #f6f8fd; }
+.advanced-options .noise-option small { max-width: 570px; }
+.workspace-head p, .action-copy p { line-height: 1.5; }
+.caption-block p { overflow-wrap: anywhere; }
+.record-button { min-height: 48px; }
+.language-row { margin-bottom: 15px; }
+.language-field > span:first-child { font-size: 12px; letter-spacing: 0; color: #53698b; }
+.stage-label, .caption-label { font-size: 11px; letter-spacing: .02em; }
+.recording-panel { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 16px; padding: 16px; border: 1px solid #e8edf6; border-radius: 10px; background: #f8faff; }
+.recording-panel[hidden] { display: none; }
+.recording-panel strong { color: #263e5e; font-size: 13px; }
+.recording-panel p { margin: 5px 0 0; color: #74859b; font-size: 12px; line-height: 1.5; }
+.recording-panel audio { width: min(100%, 330px); height: 40px; }
+@media (max-width: 600px) { .recording-panel { align-items: stretch; flex-direction: column; gap: 10px; } .recording-panel audio { width: 100%; } }
+@media (max-width: 480px) {
+  .language-row { grid-template-columns: minmax(0, 1fr); }
+  .language-row .language-field:first-child, .language-row .language-field:last-child { grid-column: 1; grid-row: auto; }
+}

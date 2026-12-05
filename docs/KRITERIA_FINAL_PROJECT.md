@@ -18,7 +18,7 @@ Nomor bagian di bawah merujuk ke dokumen tersebut. `Wajib` berarti dinyatakan se
 
 ### Penerapan Lingua
 
-Lingua ditujukan bagi mahasiswa yang kesulitan memahami pembicara bahasa Indonesia atau Inggris. Rencana aplikasi menampilkan transkrip asli dan terjemahan. Identifikasi calon pengguna yang benar-benar dapat ditemui dan uji skenario penggunaannya; deskripsi kelompok saja belum membuktikan kebutuhan nyata. Komponen terjemahan merupakan tujuan proyek, bukan pengganti syarat ASR lokal.
+Lingua ditujukan bagi mahasiswa yang perlu mengikuti pembicara bahasa Indonesia atau Inggris. Aplikasi menampilkan transkrip dalam bahasa yang dipilih; terjemahan tidak termasuk ruang lingkup saat ini. Identifikasi calon pengguna yang benar-benar dapat ditemui dan uji skenario penggunaannya; deskripsi kelompok saja belum membuktikan kebutuhan nyata.
 
 ## 2. Learning outcomes
 
@@ -70,7 +70,7 @@ Model A adalah CNN + BiGRU + CTC yang dilatih dari awal. Model B adalah Whisper 
 
 ### Penerapan Lingua
 
-Gunakan satu model ASR terpilih dalam aplikasi, kecuali keputusan proyek berubah. Pemilihan bahasa input/output oleh pengguna adalah rancangan saat ini. Model ASR menghasilkan transkrip; terjemahan perlu komponen dan evaluasi tersendiri. Larangan eksplisit sumber menyasar **API speech recognition eksternal**; sumber tidak menjelaskan aturan layanan terjemahan. Jangan menganggap layanan terjemahan eksternal otomatis dilarang atau disetujui: pastikan ke dosen jika hendak menggunakannya.
+Aplikasi memakai satu model ASR terpilih dan pengguna memilih bahasa pembicara: Indonesia atau Inggris. Output berupa transkrip dalam bahasa yang sama, tanpa terjemahan. Larangan eksplisit sumber menyasar **API speech recognition eksternal**.
 
 ## 6. Rancangan dan evaluasi eksperimen
 
@@ -91,8 +91,8 @@ Gunakan satu model ASR terpilih dalam aplikasi, kecuali keputusan proyek berubah
 ### Aturan bukti proyek
 
 - Pisahkan metrik per bahasa dan catat normalisasi teks, checkpoint, data/split, versi kode, pengaturan decoding, hardware, dan metode pengukuran agar perbandingan dapat diulang.
-- Whisper Base asli dapat digunakan sebagai baseline, Model A sebagai eksperimen arsitektur dan training dari awal, serta Model B sebagai eksperimen fine-tuning LoRA. Ini menyediakan tiga kondisi berbeda sesuai contoh jenis eksperimen dalam tugas. Jelaskan bukti run, perubahan, alasan, dan hasil masing-masing. Karena Model A berbeda dari baseline dalam beberapa hal sekaligus, perbandingan tersebut tidak membuktikan pengaruh satu variabel secara terpisah.
-- Test FLEURS sudah pernah dibuka pada eksperimen sebelumnya. Hasilnya harus diberi label **eksploratif**; jika diperlukan evaluasi akhir yang belum pernah dilihat, siapkan data independen yang relevan dan jelaskan pemisahannya. Jangan menyatakan test tersebut masih tersembunyi.
+- Baseline eksperimen adalah Whisper Base + LoRA. E1 mengubah learning rate, E2 menambahkan noise sintetis pada data train, dan E3 mengubah dropout LoRA. Model A adalah pembanding yang berbeda arsitektur dan training, sehingga perbandingannya tidak mengisolasi satu variabel.
+- Test FLEURS sudah digunakan dan ikut memengaruhi pilihan metode potongan audio. Jangan menyatakannya sebagai data yang belum pernah dilihat; jika diperlukan estimasi akhir yang independen, siapkan data baru yang relevan dan jelaskan pemisahannya.
 - Jangan menjadikan hasil Colab T4 sebagai bukti latency atau kecocokan aplikasi di perangkat deployment. Ukur sistem aplikasi nyata secara terpisah.
 
 ## 7. User testing
@@ -186,7 +186,7 @@ Masing-masing rubrik berjumlah 100%. Bobot AI SR 10% sudah termasuk total, bukan
 
 Tabel ini merangkum deskripsi rubrik sumber; gunakan dokumen dosen untuk teks penilaian asli.
 
-## 11. Audit awal Lingua — 21 November 2026
+## 11. Status Lingua
 
 Status di bawah berdasarkan file proyek yang diperiksa dan hasil Colab yang tercatat di [MODEL.md](MODEL.md); bukan audit akhir atau jaminan lulus. `Belum terbukti` berarti bukti belum ditemukan dalam pemeriksaan ini, bukan bukti pasti bahwa pekerjaan tidak pernah dilakukan.
 
@@ -195,22 +195,22 @@ Status di bawah berdasarkan file proyek yang diperiksa dan hasil Colab yang terc
 | Masalah dan target | **Sebagian:** README menyebut mahasiswa dan dua bahasa; perlu identifikasi calon pengguna nyata, validasi masalah, dan skenario yang terukur. |
 | Data dan persiapan | **Sebagian:** FLEURS dua bahasa, split, dan audit 7.259 pasangan tercatat di `data/README.md` dan `results/data_audit.md`. Lengkapi penjelasan distribusi, bias, keterbatasan, durasi, dan bukti kesesuaian dengan kondisi penggunaan. |
 | Model dan baseline | **Sebagian:** notebook Model A/B tersedia, konfigurasi dan hasil awal tercatat. Lengkapi uraian model, pretraining, alasan desain dan bukti eksperimen. |
-| Baseline + dua kondisi DL | **Tiga kondisi tersedia:** Whisper Base asli sebagai baseline, Model A dari awal, dan Model B dengan LoRA. Hasil perbandingan tercatat di `docs/MODEL.md`. Lengkapi penjelasan rancangan, perubahan, alasan, trade-off, dan analisis; Model A mengubah beberapa faktor sekaligus, sehingga efek masing-masing tidak dapat dipisahkan dari perbandingan ini. |
-| Loss dan metrik train/dev tiap epoch | **Belum lengkap/terverifikasi:** notebook memuat training loss dan evaluasi dev; belum ditemukan bukti lengkap validation loss dan metrik train untuk setiap epoch pada semua run. Metrik historis yang tidak tersimpan tidak boleh dibuat-buat. |
-| Test dan pemilihan | **Sebagian:** perbandingan test tercatat, tetapi test sudah terekspos; hasil eksploratif, bukan test tersembunyi. Pastikan pemilihan berdasarkan dev, dan gunakan data independen untuk klaim evaluasi akhir jika diperlukan. |
-| Aplikasi lokal real-time | **Belum terbukti:** `app/README.md` menyebut tempat pengembangan; belum ditemukan aplikasi mikrofon berjalan, transkrip parsial, atau integrasi ASR lokal. |
+| Baseline + dua kondisi DL | **Tersedia:** baseline Model B dan tiga eksperimen satu variabel E1–E3. Model A digunakan sebagai pembanding dengan beberapa perbedaan sekaligus. Lihat `docs/MODEL.md`. |
+| Loss dan metrik train/dev tiap epoch | **Tersedia untuk run Model B:** notebook 04 mencatat loss dan WER train/dev per epoch; train WER memakai subset tetap dan cara ukur train/dev berbeda. Lengkapi interpretasi dengan batasan tersebut. |
+| Test dan pemilihan | **Sebagian:** model dipilih berdasarkan dev. Evaluasi ulang Notebook 06 mencakup semua 1.334 rekaman dan hasil audio utuh sama dengan Notebook 05. FLEURS test ikut menentukan pilihan metode potongan, sehingga data independen diperlukan untuk estimasi akhir yang independen. |
+| Aplikasi lokal real-time | **Terimplementasi:** aplikasi FastAPI menerima mikrofon dan menampilkan transkrip parsial menggunakan Whisper + LoRA lokal. Kualitas dan latency dalam penggunaan nyata masih perlu diukur. |
 | Kondisi SR dan latency | **Belum terbukti:** WER/CER tersedia pada rekaman FLEURS, tetapi belum ada bukti pengujian kondisi aplikasi normal vs kondisi lain dan latency real-time pada perangkat aplikasi. |
 | Analisis kesalahan dan biaya | **Sebagian:** hasil dan contoh transkrip tersedia di notebook/Colab. Perlu analisis pola, robustness, training/inference time, memori, ukuran model, hardware, scalability, dan trade-off yang terdokumentasi. |
 | User testing | **Belum terbukti:** belum ditemukan bukti minimal lima target users nyata, tugas, observasi, feedback, analisis, atau persetujuan dosen untuk pengecualian. |
-| Technical report dan evidence | **Belum terbukti:** belum ditemukan technical report lengkap, screenshot aplikasi, diagram final, hasil user testing, dan analisis gabungan. |
-| AI log dan deklarasi | **Belum terbukti:** penggunaan AI diketahui dari proses kerja, tetapi log material, verifikasi mahasiswa, deklarasi, dan form yang diperlukan belum ditemukan. Klarifikasi juga daftar tool yang diizinkan. |
+| Technical report dan evidence | **Sebagian:** laporan kemajuan dan hasil eksperimen tersedia. Lengkapi technical report akhir, diagram, bukti pengujian pengguna, dan analisis gabungan. |
+| AI log dan deklarasi | **Sebagian:** laporan kemajuan memiliki catatan penggunaan AI; lengkapi verifikasi mahasiswa, deklarasi, dan form yang diperlukan. Klarifikasi daftar tool yang diizinkan. |
 | Pengumpulan | **Belum terbukti:** jadwal, format tiap mata kuliah, aturan laporan gabungan, dan bukti submit Exam Apps belum diperiksa. |
 
 ### Prioritas berikutnya
 
 1. Konfirmasi aturan AI, format/penyerahan kedua mata kuliah, serta identifikasi minimal lima calon pengguna yang sesuai.
-2. Dokumentasikan Whisper asli, Model A, dan Model B sebagai tiga kondisi eksperimen DL; jelaskan batas perbandingannya. Lengkapi pencatatan loss dan metrik train/dev untuk run baru. Rancang baseline dan satu kondisi SR yang relevan.
-3. Bangun aplikasi mikrofon dengan ASR lokal dan transkrip parsial, lalu ukur latency dan lakukan pengujian kondisi nyata.
+2. Dokumentasikan baseline Model B, E1–E3, dan Model A sebagai pembanding; selesaikan rekonsiliasi hasil notebook 05/06 dan pengujian kondisi SR yang relevan.
+3. Ukur latency aplikasi mikrofon yang sudah terintegrasi dan lakukan pengujian dalam kondisi nyata.
 4. Lakukan user testing nyata, analisis kesalahan dan trade-off, susun technical report, AI log, declaration, dan seluruh bukti.
 
 Jangan mengubah atau mengklaim hasil yang sudah terjadi hanya agar checklist terlihat lengkap. Semua perubahan proyek berikutnya harus mempertahankan bukti, konsistensi evaluasi, dan batasan ASR lokal.

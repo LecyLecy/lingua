@@ -1,33 +1,25 @@
-# App
+# App Lingua
 
-Antarmuka lokal untuk memilih bahasa dan mencoba mikrofon. Model ASR dan penerjemah belum terhubung; subtitle belum tersedia. Audio tidak dikirim atau disimpan pada versi ini.
+Aplikasi menerima mikrofon melalui browser dan menjalankan Whisper Base + adapter E3 secara lokal. Audio dikirim ke server di komputer yang sama dan tidak disimpan. Transkrip diperbarui per potongan audio.
 
 ## Jalankan
 
-Di terminal dari root proyek:
+Dari folder proyek:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r app/requirements.txt
 .\.venv\Scripts\python.exe -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 ```
 
-Buka `http://127.0.0.1:8000`, pilih bahasa, lalu tekan **Mulai mendengarkan** dan izinkan mikrofon. Tekan **Berhenti mendengarkan** untuk mematikan mikrofon. Hentikan server dengan Ctrl+C. Jika belum punya `.venv`, buat dengan `python -m venv .venv`.
+Buka http://127.0.0.1:8000, pilih bahasa pembicara, lalu mulai dan izinkan mikrofon. Tekan berhenti setelah berbicara; audio terakhir diproses sebelum sesi berakhir.
 
-Model akan dihubungkan melalui komponen terpisah pada tahap berikutnya. Training dan evaluasi tetap berada di notebook.
+Setelah sesi berhenti, pemutar rekaman muncul di halaman. Rekaman tersimpan sementara di memori browser, berisi suara mikrofon asli tanpa noise sintetis yang ditambahkan di server, dan diganti ketika sesi berikutnya selesai. Audio tidak disimpan sebagai file otomatis.
 
-## Siapkan model untuk integrasi nanti
+Model dasar harus tersedia di `models/whisper-base/`. Checkpoint E3 lama (E2: noise pada notebook 04) harus tersedia di `checkpoints/model_b/notebook_05_v1/E3/latest.pt`; aplikasi memakai `best_adapter` dari checkpoint dan memeriksa bahwa epoch terbaik adalah 6. Model dan checkpoint tidak disimpan di Git.
 
-Versi antarmuka saat ini bisa dijalankan tanpa model. Untuk menyiapkan Model B di laptop, jalankan dari root proyek:
+## Batasan
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install "huggingface_hub>=0.26,<1"
-.\.venv\Scripts\hf.exe download openai/whisper-base --local-dir models/whisper-base --include *.json *.txt *.safetensors *.tiktoken
-```
-
-Unduh checkpoint terbaik Model B [best.pt dari Google Drive](https://drive.google.com/file/d/1MPEk6z0K4u7cMTLcHzh6DrvxYIQAaXty/view) menggunakan akun yang memiliki akses. Letakkan file tersebut di:
-
-```text
-checkpoints/model_b/whisper_base_lora_v1/best.pt
-```
-
-`models/whisper-base/` berisi model dasar dan `best.pt` berisi adapter LoRA beserta informasi checkpoint. Kedua folder diabaikan Git, jadi tiap anggota tim perlu menyiapkannya sendiri. Dataset tidak diperlukan untuk memakai aplikasi. Aplikasi belum memuat model ini; integrasi dan pengujian lokal dilakukan pada tahap berikutnya.
+- Inferensi saat ini memakai CPU. Kecepatan bergantung perangkat; pesan akan muncul jika pemrosesan tertinggal dan audio terlewat.
+- Audio real-time diproses per empat detik tanpa overlap; sisa audio minimal 0,3 detik diproses saat berhenti. Kata yang terpotong di batas potongan masih dapat salah dikenali. Akurasi dan latency aplikasi belum dievaluasi secara sistematis.
+- Noise input nonaktif secara default, sesuai pengujian pemotongan. Bila dipilih, noise Gaussian SNR 15 dB diterapkan secara acak pada sekitar 50% potongan yang bersuara. Training model dengan noise sudah dilakukan secara terpisah.
+- Pengujian pengguna belum tersedia. Penggunaan model ASR lokal tidak memerlukan API speech recognition eksternal.

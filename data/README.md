@@ -1,6 +1,6 @@
 # Data
 
-Dataset: [Google FLEURS](https://huggingface.co/datasets/google/fleurs), lisensi CC BY 4.0. Gunakan bahasa Indonesia (`id_id`) dan bahasa Inggris Amerika (`en_us`) untuk menguji pengenalan suara masing-masing bahasa. Setiap bahasa memiliki audio dan transkrip `train`, `dev`, dan `test`. Kualitas terjemahan perlu diuji terpisah.
+Dataset: [Google FLEURS](https://huggingface.co/datasets/google/fleurs), lisensi CC BY 4.0. Gunakan bahasa Indonesia (`id_id`) dan bahasa Inggris Amerika (`en_us`) untuk menguji pengenalan suara masing-masing bahasa. Setiap bahasa memiliki audio dan transkrip `train`, `dev`, dan `test`.
 
 ## Unduh
 

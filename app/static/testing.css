@@ -1,0 +1,28 @@
+.test-main { max-width: 900px; margin: 0 auto; padding: 52px 0 70px; }
+.test-heading { margin-bottom: 28px; }
+.test-heading h1 { color: #18284c; font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -.04em; margin: 4px 0 12px; }
+.test-heading > p:last-child, .test-panel-heading p { color: #64718a; line-height: 1.6; margin: 0; }
+.test-eyebrow { color: #5d70cf; font-weight: 700; margin: 0; }
+.test-panel { background: white; border: 1px solid #e1e7f2; border-radius: 20px; padding: 28px; margin-top: 18px; }
+.test-panel-heading { display: flex; align-items: start; justify-content: space-between; gap: 20px; }
+.test-panel-heading h2 { margin: 0 0 6px; font-size: 1.2rem; color: #18284c; }
+.test-timer { color: #516180; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.test-actions, .test-predict { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.test-secondary { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #d6dff0; background: white; border-radius: 12px; color: #34466d; padding: 12px 18px; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.test-secondary:disabled, .test-predict button:disabled { opacity: .45; cursor: not-allowed; }
+.test-status { color: #64718a; margin: 18px 0 0; }
+.test-status.error { color: #ad3546; }
+.test-player { border-top: 1px solid #e7ecf4; margin-top: 22px; padding-top: 20px; display: grid; gap: 12px; justify-items: start; }
+.test-player[hidden] { display: none; }
+.test-player audio { width: 100%; max-width: 520px; }
+.test-player label, .test-predict label { font-weight: 700; color: #34466d; }
+.test-player small { color: #64718a; }
+.test-predict select { border: 1px solid #d6dff0; border-radius: 10px; padding: 11px; font: inherit; color: #34466d; }
+.test-result { border-radius: 14px; background: #f4f7fc; padding: 20px; margin-top: 24px; }
+.test-result span { font-size: .85rem; color: #6c7b96; font-weight: 700; }
+.test-result p { margin: 10px 0 0; line-height: 1.65; color: #233456; white-space: pre-wrap; }
+.test-result small { display: block; margin-top: 10px; color: #6c7b96; }
+.test-noise { display: flex; align-items: flex-start; gap: 9px; margin-top: 18px; color: #34466d; font-size: 13px; }
+.test-noise input { accent-color: #4e79e6; }
+.test-explanation { color: #64718a; font-size: 12px; line-height: 1.6; margin-top: 12px; }
+@media (max-width: 600px) { .test-main { padding: 32px 0 48px; } .test-panel { padding: 20px; } .test-panel-heading { flex-direction: column; gap: 10px; } }
