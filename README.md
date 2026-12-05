@@ -6,6 +6,8 @@
 
 Lingua adalah aplikasi transkripsi langsung untuk membantu mahasiswa mengikuti pembicara berbahasa Indonesia atau Inggris. Pilih bahasa, izinkan mikrofon, lalu mulai mendengarkan. Aplikasi memproses suara di komputer sendiri dalam potongan 4 detik dan menampilkan hasilnya di browser. Setelah sesi berhenti, rekaman bisa diputar ulang.
 
+![Tampilan aplikasi Lingua saat menampilkan transkripsi langsung dan pemutar rekaman sesi](assets/lingua-app-preview.png)
+
 ## Jalankan di komputer sendiri
 
 Butuh Git dan Python 3.11 atau lebih baru. Contoh perintah berikut untuk PowerShell di Windows. Aplikasi berjalan di CPU. Dataset FLEURS hanya diperlukan jika kamu ingin menjalankan notebook.
