@@ -27,4 +27,5 @@ E2 noise dipilih berdasarkan rata-rata WER dev kedua bahasa. Run lama E4 menguba
 
 - Evaluasi ulang Notebook 06 selesai. Setelah ambang amplitudo 0,005 dihapus dari notebook, WER dan CER audio utuh sama dengan Notebook 05. Potongan 4 detik tanpa overlap dipertahankan. Evaluasi dampak ambang pada aplikasi masih terbuka. Lihat [hasil pengujian](MODEL.md).
 - Data test sudah pernah digunakan dan ikut memengaruhi pilihan metode potongan. Gunakan data independen jika membutuhkan estimasi akhir yang belum dipakai dalam pemilihan.
-- Ukur latency dan akurasi aplikasi pada perangkat yang digunakan, uji kondisi bising yang relevan, dan lakukan user testing.
+- Untuk uji mikrofon berikutnya, gunakan [kalimat uji di luar FLEURS lokal](KALIMAT_UJI.md). Hasil uji model pada Notebook 05 dan 06 tetap dilaporkan terpisah.
+- Pengujian langsung aplikasi pada CPU lokal (10 kalimat Indonesia + 10 kalimat Inggris, audio bersih vs dengung ventilasi sintetis SNR 10 dB) beserta pengukuran jeda pemrosesan sudah dilakukan di Ruang Uji (`/testing`); lihat [MODEL.md](MODEL.md). User testing minimal 5 target pengguna dan uji kondisi bising ruang nyata masih diperlukan.

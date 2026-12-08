@@ -27,6 +27,8 @@ Siapkan dataset seperti dijelaskan di [data/README.md](../data/README.md). Data 
 
 ## Checkpoint dan hasil
 
+Evaluasi notebook memakai FLEURS. Untuk pengujian mikrofon aplikasi di luar daftar transkrip FLEURS lokal, gunakan [kalimat uji Lingua](../docs/KALIMAT_UJI.md). Fitur terjemahan Gemini berjalan di aplikasi dan terpisah dari evaluasi notebook.
+
 Salin checkpoint yang sesuai dari Drive jika ingin memuat kembali hasil training. File model besar diabaikan Git dan tidak disertakan dalam repositori.
 
 ```text

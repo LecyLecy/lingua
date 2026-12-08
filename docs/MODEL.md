@@ -37,8 +37,24 @@ Notebook 06 menguji ulang checkpoint yang sama pada 687 rekaman Indonesia dan 64
 
 Pada evaluasi lama, ambang amplitudo 0,005 membuat transkrip audio utuh kosong untuk 120 dari 647 rekaman Inggris. Setelah ambang tersebut dihapus dari notebook, WER dan CER audio utuh untuk kedua bahasa sama dengan Notebook 05. Potongan 4 detik tanpa overlap dipertahankan di aplikasi karena WER Indonesia dan rata-rata WER keduanya paling rendah di antara metode potongan. Data test FLEURS ikut memengaruhi pilihan metode, sehingga estimasi akhir yang independen memerlukan data lain. [Hasil Colab Notebook 06](https://colab.research.google.com/drive/1yQl22FW6yGGwCUGfbkV0Nl7LMzmH54YE#scrollTo=TZ-L-1XZkL9c)
 
+## Evaluasi langsung aplikasi (Ruang uji)
+
+Aplikasi (`/testing`) telah diuji secara langsung melalui mikrofon pada CPU lokal menggunakan 10 kalimat Bahasa Indonesia (75 kata acuan) dan 10 kalimat Bahasa Inggris (89 kata acuan), dengan membandingkan audio asli terhadap audio yang dicampur dengung ventilasi sintetis (loop 8 detik, target SNR 10 dB) pada potongan 4 detik tanpa overlap.
+
+| Bahasa | Kalimat | Kata acuan | WER bersih | WER suara latar (10 dB) | Jeda proses bersih (rata-rata / median) | Jeda proses bising (rata-rata / median) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Indonesia | 10 | 75 | 30,67% | 36,00% | 390,3 ms / 325,4 ms | 737,2 ms / 632,7 ms |
+| Inggris | 10 | 89 | 13,48% | 14,61% | 293,4 ms / 286,9 ms | 557,3 ms / 541,7 ms |
+| **Gabungan** | **20** | **164** | **21,34%** | **24,39%** | **341,9 ms** | **647,3 ms** |
+
+WER tabel dihitung sebagai total kesalahan dibagi total kata acuan (rata-rata per kalimat: 22,00% bersih dan 25,47% suara latar). Jeda proses diukur setelah potongan 4 detik selesai direkam; jeda kondisi bising mencakup antrean inferensi pembanding pada CPU yang sama. Pengujian ini baru dilakukan oleh pengembang (1 pembicara) dengan noise sintetis, sehingga belum menggantikan user testing dengan minimal 5 target pengguna maupun pengujian kebisingan kelas nyata.
+
 ## Aplikasi
 
-Aplikasi menggunakan checkpoint E2 noise (folder lama `E3`), epoch 6. Transkripsi berjalan lokal pada CPU dengan potongan 4 detik tanpa overlap. Aplikasi masih menggunakan ambang amplitudo 0,005. Noise input opsional dan nonaktif secara default. Ukur latency dan akurasi pada perangkat aplikasi serta lakukan pengujian pengguna sebelum menarik kesimpulan mengenai penggunaan nyata.
+[Empat puluh kalimat baru](KALIMAT_UJI.md) tersedia untuk pengujian berikutnya. Kalimat tersebut telah diperiksa untuk kecocokan persis terhadap FLEURS lokal. Belum ada skor baru dari daftar ini.
+
+Aplikasi menggunakan checkpoint E2 noise (folder lama `E3`), epoch 6. Transkripsi berjalan lokal pada CPU dengan potongan 4 detik tanpa overlap. Aplikasi masih menggunakan ambang amplitudo 0,005. Noise input opsional dan nonaktif secara default. Pengujian pengguna dengan minimal 5 target pengguna masih diperlukan sebelum menarik kesimpulan penuh mengenai penggunaan nyata.
+
+Gemini dapat menerjemahkan teks hasil Whisper dari Indonesia ke Inggris atau sebaliknya jika API key dikonfigurasi. Audio, inferensi Whisper, serta perhitungan WER tetap lokal. Panggilan langsung ke Gemini berhasil pada uji fungsi lokal, tetapi kualitas dan jeda terjemahan belum dievaluasi secara sistematis.
 
 Lihat [panduan notebook](../notebooks/README.md) untuk path data dan checkpoint, serta [panduan aplikasi](../app/README.md) untuk menjalankannya.

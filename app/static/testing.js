@@ -1,223 +1,314 @@
 'use strict';
 
-const recordButton = document.querySelector('#test-record');
-const stopButton = document.querySelector('#test-stop');
-const language = document.querySelector('#test-language');
-const languageFlag = document.querySelector('#test-flag');
-const noiseOption = document.querySelector('#test-noise');
-const status = document.querySelector('#test-status');
-const timer = document.querySelector('#test-timer');
-const player = document.querySelector('#test-player');
-const audioPlayer = document.querySelector('#test-audio');
-const download = document.querySelector('#test-download');
-const strategies = ['full', 'chunks', 'overlap'];
-const MAX_SECONDS = 30;
-const TARGET_RATE = 16000;
-let stream = null;
-let context = null;
-let source = null;
-let recorder = null;
-let silence = null;
-let samples = [];
-let sampleCount = 0;
-let audioBlob = null;
+const ui = Object.fromEntries([
+  'record', 'stop', 'language', 'status', 'timer', 'player', 'audio', 'download', 'background',
+  'clean', 'noisy', 'clean-wer', 'noisy-wer', 'reference', 'save', 'number', 'summary', 'table',
+  'table-wrap', 'export',
+].map(name => [name, document.getElementById('test-' + name)]));
+const rate = 16000;
+const maxSeconds = 30;
+const total = 20;
+const conditions = ['clean', 'noisy'];
+const languageNames = {id: 'Indonesia', en: 'Inggris'};
+const records = [];
+let session = null;
+let attempt = null;
 let audioUrl = null;
-let working = false;
-let predicting = false;
-let predictionPromise = Promise.resolve();
-let requestedSamples = 0;
-let sessionLanguage = 'id';
-let sessionNoise = false;
-let sessionId = 0;
-
-language.addEventListener('change', () => {
-  languageFlag.src = language.value === 'id' ? '/static/flag-indonesia.svg' : '/static/flag-england.svg';
-});
 
 function message(text, error = false) {
-  status.textContent = text;
-  status.classList.toggle('error', error);
+  ui.status.textContent = text;
+  ui.status.classList.toggle('error', error);
 }
 
-function makeWav(samples16k) {
-  const data = new ArrayBuffer(44 + samples16k.length * 4);
-  const view = new DataView(data);
-  const write = (offset, text) => { for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i)); };
+function words(text) {
+  return text.normalize('NFC').toLowerCase().replaceAll('’', "'")
+    .replace(/[^\p{L}\p{N}']/gu, ' ').trim().split(/\s+/).filter(Boolean);
+}
+
+function wordErrors(reference, prediction) {
+  let row = Array.from({length: prediction.length + 1}, (_, i) => i);
+  reference.forEach((word, i) => {
+    const next = [i + 1];
+    prediction.forEach((other, j) => {
+      next.push(Math.min(row[j + 1] + 1, next[j] + 1, row[j] + Number(word !== other)));
+    });
+    row = next;
+  });
+  return row[prediction.length];
+}
+
+function score(reference, text) {
+  const target = words(reference);
+  return target.length ? {count: target.length, errors: wordErrors(target, words(text))} : null;
+}
+
+function percent(errors, count) {
+  return (100 * errors / count).toLocaleString('id-ID', {maximumFractionDigits: 1}) + '%';
+}
+
+function updateScores() {
+  for (const key of conditions) {
+    const result = attempt && score(ui.reference.value, attempt.text[key]);
+    ui[key + '-wer'].textContent = result
+      ? 'WER ' + percent(result.errors, result.count) + ' · ' + result.errors + ' kesalahan kata'
+      : 'WER belum tersedia';
+  }
+  ui.save.disabled = !attempt || !words(ui.reference.value).length;
+}
+
+function updateControls() {
+  const finished = records.length >= total;
+  ui.record.disabled = Boolean(session) || finished;
+  ui.language.disabled = Boolean(session) || finished;
+  ui.reference.disabled = finished;
+  ui.stop.disabled = !session?.capturing;
+  ui.number.textContent = Math.min(records.length + 1, total);
+  ui.record.textContent = attempt ? 'Rekam ulang' : 'Mulai merekam';
+  updateScores();
+}
+
+function clearAttempt() {
+  attempt = null;
+  if (audioUrl) {
+    ui.audio.pause();
+    ui.audio.removeAttribute('src');
+    URL.revokeObjectURL(audioUrl);
+  }
+  audioUrl = null;
+  ui.player.hidden = true;
+  ui.timer.textContent = '00:00 / 00:30';
+  for (const key of conditions) ui[key].textContent = 'Transkrip akan muncul di sini.';
+}
+
+async function resample(samples, originalRate) {
+  if (originalRate === rate) return samples;
+  const context = new OfflineAudioContext(1, Math.round(samples.length * rate / originalRate), rate);
+  const buffer = context.createBuffer(1, samples.length, originalRate);
+  buffer.copyToChannel(samples, 0);
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.connect(context.destination);
+  source.start();
+  return (await context.startRendering()).getChannelData(0);
+}
+
+function wav(samples) {
+  const data = new DataView(new ArrayBuffer(44 + samples.length * 4));
+  const write = (offset, text) => [...text].forEach((c, i) => data.setUint8(offset + i, c.charCodeAt(0)));
   write(0, 'RIFF');
-  view.setUint32(4, 36 + samples16k.length * 4, true);
-  write(8, 'WAVE');
-  write(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 3, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, TARGET_RATE, true);
-  view.setUint32(28, TARGET_RATE * 4, true);
-  view.setUint16(32, 4, true);
-  view.setUint16(34, 32, true);
+  data.setUint32(4, 36 + samples.length * 4, true);
+  write(8, 'WAVEfmt ');
+  data.setUint32(16, 16, true);
+  data.setUint16(20, 3, true);
+  data.setUint16(22, 1, true);
+  data.setUint32(24, rate, true);
+  data.setUint32(28, rate * 4, true);
+  data.setUint16(32, 4, true);
+  data.setUint16(34, 32, true);
   write(36, 'data');
-  view.setUint32(40, samples16k.length * 4, true);
-  for (let i = 0; i < samples16k.length; i++) view.setFloat32(44 + i * 4, Math.max(-1, Math.min(1, samples16k[i])), true);
+  data.setUint32(40, samples.length * 4, true);
+  samples.forEach((v, i) => data.setFloat32(44 + i * 4, Math.max(-1, Math.min(1, v)), true));
   return new Blob([data], {type: 'audio/wav'});
 }
 
-function releaseMic() {
-  if (recorder) { recorder.onaudioprocess = null; recorder.disconnect(); }
-  if (source) source.disconnect();
-  if (silence) silence.disconnect();
-  if (stream) stream.getTracks().forEach(track => { track.onended = null; track.stop(); });
-  recorder = source = silence = stream = null;
-}
-
-async function audioToWav(parts, count, rate) {
-  const joined = new Float32Array(count);
-  let offset = 0;
-  for (const part of parts) {
-    const copy = part.subarray(0, Math.min(part.length, count - offset));
-    joined.set(copy, offset);
-    offset += copy.length;
-    if (offset >= count) break;
+function releaseMic(run) {
+  if (run.node) {
+    run.node.onaudioprocess = null;
+    run.node.disconnect();
+    run.source.disconnect();
+    run.mute.disconnect();
+    run.node = null;
   }
-  const length = Math.min(TARGET_RATE * MAX_SECONDS, Math.round(joined.length * TARGET_RATE / rate));
-  const offline = new OfflineAudioContext(1, length, TARGET_RATE);
-  const buffer = offline.createBuffer(1, joined.length, rate);
-  buffer.copyToChannel(joined, 0);
-  const input = offline.createBufferSource();
-  input.buffer = buffer;
-  input.connect(offline.destination);
-  input.start();
-  const rendered = await offline.startRendering();
-  return makeWav(rendered.getChannelData(0));
+  run.stream?.getTracks().forEach(track => { track.onended = null; track.stop(); });
+  if (run.context?.state !== 'closed') run.context?.close().catch(() => {});
 }
 
-async function predictSnapshot(blob, id, isFinal = false) {
-  const response = await fetch(`/api/testing/transcribe?language=${encodeURIComponent(sessionLanguage)}&noise=${sessionNoise}`, {
-    method: 'POST', headers: {'Content-Type': 'audio/wav'}, body: blob,
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.detail || 'Prediksi gagal.');
-  if (id !== sessionId) return;
-  for (const key of strategies) {
-    document.querySelector(`#test-result-${key}`).textContent = data.results[key].text || 'Tidak ada ucapan yang terdeteksi.';
-    document.querySelector(`#test-time-${key}`).textContent = `Waktu proses: ${data.results[key].seconds.toFixed(1)} detik`;
+function closeSession(run, status, error = false) {
+  if (session !== run) return;
+  session = null;
+  releaseMic(run);
+  run.socket?.close();
+  message(status, error);
+  updateControls();
+}
+
+async function finishResult(run) {
+  if (run.finishing) return;
+  run.finishing = true;
+  if (!run.sent) {
+    closeSession(run, 'Rekaman terlalu singkat. Coba rekam lagi.', true);
+    return;
   }
-  const noiseInfo = data.noise ? ` Noise ditambahkan pada ${data.noise_chunks} potongan.` : ' Tanpa noise.';
-  message((isFinal ? 'Prediksi akhir selesai.' : 'Transkrip diperbarui saat mendengarkan.') + noiseInfo);
+  const original = await resample(run.audio.subarray(0, run.count), run.sampleRate);
+  if (session !== run) return;
+  audioUrl = URL.createObjectURL(wav(original));
+  ui.audio.src = audioUrl;
+  ui.download.href = audioUrl;
+  ui.download.download = 'lingua-kalimat-' + (records.length + 1) + '.wav';
+  ui.player.hidden = false;
+  attempt = run;
+  closeSession(run, words(ui.reference.value).length ? 'Selesai. WER kedua kondisi sudah dihitung.' : 'Selesai. Isi transkrip acuan untuk menghitung WER.');
 }
 
-function requestLivePrediction() {
-  if (!context || predicting || working) return;
-  const rate = context.sampleRate;
-  const interval = Math.floor(rate * 4);
-  const snapshotCount = Math.floor(sampleCount / interval) * interval;
-  if (!snapshotCount || snapshotCount <= requestedSamples) return;
-  requestedSamples = snapshotCount;
-  const snapshot = samples.slice();
-  const id = sessionId;
-  predicting = true;
-  predictionPromise = (async () => {
-    const blob = await audioToWav(snapshot, snapshotCount, rate);
-    await predictSnapshot(blob, id);
-  })().catch(error => {
-    if (id === sessionId) message(error.message || 'Prediksi gagal.', true);
-  }).finally(() => {
-    predicting = false;
-    if (context && !working && id === sessionId) requestLivePrediction();
-  });
-}
-
-async function finishRecording(reason = '') {
-  if (!context || working) return;
-  working = true;
-  recordButton.disabled = stopButton.disabled = true;
-  const originalRate = context.sampleRate;
-  releaseMic();
-  await context.close();
-  context = null;
-  try {
-    if (!sampleCount) throw new Error('Tidak ada audio yang direkam. Coba lagi.');
-    audioBlob = await audioToWav(samples, sampleCount, originalRate);
-    if (audioUrl) URL.revokeObjectURL(audioUrl);
-    audioUrl = URL.createObjectURL(audioBlob);
-    audioPlayer.src = audioUrl;
-    download.href = audioUrl;
-    player.hidden = false;
-    message('Menyelesaikan prediksi akhir…');
-    await predictionPromise;
-    await predictSnapshot(audioBlob, sessionId, true);
-    if (reason) message(reason + ' Prediksi akhir selesai.');
-  } catch (error) {
-    message(error.message || 'Rekaman tidak dapat disiapkan.', true);
-  } finally {
-    samples = [];
-    sampleCount = 0;
-    working = false;
-    recordButton.disabled = false;
-    language.disabled = noiseOption.disabled = false;
-    recordButton.textContent = 'Mulai lagi';
-  }
-}
-
-recordButton.addEventListener('click', async () => {
-  if (working || stream) return;
-  working = true;
-  recordButton.disabled = true;
-  try {
-    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Browser tidak mendukung mikrofon.');
-    stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1}, video: false});
-    context = new (window.AudioContext || window.webkitAudioContext)();
-    if (context.state === 'suspended') await context.resume();
-    samples = [];
-    sampleCount = 0;
-    requestedSamples = 0;
-    sessionId += 1;
-    sessionLanguage = language.value;
-    sessionNoise = noiseOption.checked;
-    language.disabled = noiseOption.disabled = true;
-    source = context.createMediaStreamSource(stream);
-    recorder = context.createScriptProcessor(4096, 1, 1);
-    silence = context.createGain();
-    silence.gain.value = 0;
-    source.connect(recorder);
-    recorder.connect(silence);
-    silence.connect(context.destination);
-    stream.getAudioTracks().forEach(track => { track.onended = () => finishRecording('Mikrofon terputus. Rekaman yang tersedia siap diperiksa.'); });
-    recorder.onaudioprocess = event => {
-      const input = event.inputBuffer.getChannelData(0);
-      const remaining = Math.max(0, Math.floor(context.sampleRate * MAX_SECONDS) - sampleCount);
-      const part = input.slice(0, remaining);
-      samples.push(part);
-      sampleCount += part.length;
-      const seconds = Math.min(MAX_SECONDS, Math.floor(sampleCount / context.sampleRate));
-      timer.textContent = `00:${String(seconds).padStart(2, '0')} / 00:30`;
-      requestLivePrediction();
-      if (!remaining || sampleCount >= context.sampleRate * MAX_SECONDS) finishRecording('Batas 30 detik tercapai. Rekaman siap.');
-    };
-    audioBlob = null;
-    player.hidden = true;
-    for (const key of strategies) {
-      document.querySelector(`#test-result-${key}`).textContent = 'Hasil akan muncul di sini.';
-      document.querySelector(`#test-time-${key}`).textContent = '';
+async function pump(run) {
+  if (session !== run || run.pending || !run.ready) return;
+  const available = run.count - run.offset;
+  const chunkLength = Math.min(available, run.sampleRate * 4);
+  if (chunkLength < run.sampleRate * 4) {
+    if (run.capturing) return;
+    if (chunkLength < run.sampleRate * 0.3) {
+      await finishResult(run);
+      return;
     }
-    timer.textContent = '00:00 / 00:30';
-    stopButton.disabled = false;
-    message('Merekam… Tekan stop setelah selesai berbicara.');
-  } catch (error) {
-    releaseMic();
-    if (context) await context.close();
-    context = null;
-    recordButton.disabled = false;
-    language.disabled = noiseOption.disabled = false;
-    message(error.name === 'NotAllowedError' ? 'Izin mikrofon ditolak. Izinkan mikrofon di browser.' : error.message || 'Mikrofon tidak dapat dibuka.', true);
-  } finally {
-    working = false;
   }
-});
+  const start = run.offset;
+  run.offset += chunkLength;
+  run.pending = true;
+  run.chunkReady = run.started + 1000 * run.offset / run.sampleRate;
+  const audio = await resample(run.audio.subarray(start, run.offset), run.sampleRate);
+  if (session !== run) return;
+  const pcm = new Int16Array(audio.length);
+  audio.forEach((v, i) => { pcm[i] = Math.max(-32768, Math.min(32767, Math.round(v * 32768))); });
+  run.sent += 1;
+  run.socket.send(pcm.buffer);
+}
 
-stopButton.addEventListener('click', () => finishRecording());
+function processAvailable(run) {
+  pump(run).catch(() => closeSession(run, 'Audio gagal diproses. Coba rekam lagi.', true));
+}
 
+function stopCapture(run) {
+  if (!run.capturing) return;
+  run.capturing = false;
+  releaseMic(run);
+  message('Menyelesaikan transkrip kedua kondisi…');
+  updateControls();
+  processAvailable(run);
+}
+
+function activateCapture(run) {
+  const context = run.context;
+  run.source = context.createMediaStreamSource(run.stream);
+  run.node = context.createScriptProcessor(4096, 1, 1);
+  run.mute = context.createGain();
+  run.mute.gain.value = 0;
+  run.source.connect(run.node);
+  run.node.connect(run.mute);
+  run.mute.connect(context.destination);
+  run.started = performance.now();
+  run.capturing = true;
+  run.node.onaudioprocess = event => {
+    const part = event.inputBuffer.getChannelData(0).subarray(0, run.audio.length - run.count);
+    run.audio.set(part, run.count);
+    run.count += part.length;
+    ui.timer.textContent = '00:' + String(Math.floor(run.count / run.sampleRate)).padStart(2, '0') + ' / 00:30';
+    processAvailable(run);
+    if (run.count === run.audio.length) stopCapture(run);
+  };
+  run.stream.getTracks().forEach(track => { track.onended = () => stopCapture(run); });
+  message('Merekam. Bicara, lalu tekan Berhenti.');
+  updateControls();
+}
+
+async function start() {
+  if (session || records.length >= total) return;
+  clearAttempt();
+  ui.background.pause();
+  const run = {language: ui.language.value, count: 0, offset: 0, sent: 0,
+    text: {clean: '', noisy: ''}, delay: {clean: [], noisy: []}};
+  session = run;
+  updateControls();
+  message('Menyiapkan mikrofon dan model…');
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Buka halaman di localhost untuk memakai mikrofon.');
+    run.stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1}, video: false});
+    if (session !== run) { releaseMic(run); return; }
+    run.context = new AudioContext();
+    if (run.context.state === 'suspended') await run.context.resume();
+    if (session !== run) return;
+    run.sampleRate = run.context.sampleRate;
+    run.audio = new Float32Array(run.sampleRate * maxSeconds);
+    run.socket = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host + '/ws/testing');
+    run.socket.onopen = () => run.socket.send(JSON.stringify({language: run.language}));
+    run.socket.onerror = run.socket.onclose = () => closeSession(run, 'Koneksi model terputus. Coba rekam lagi.', true);
+    run.socket.onmessage = event => {
+      if (session !== run) return;
+      const reply = JSON.parse(event.data);
+      if (reply.error) { closeSession(run, reply.error, true); return; }
+      if (reply.ready) {
+        run.ready = true;
+        run.snr = reply.snr_db;
+        activateCapture(run);
+        return;
+      }
+      const key = reply.condition;
+      if (!conditions.includes(key)) return;
+      run.text[key] = [run.text[key], reply.text].filter(Boolean).join(' ');
+      ui[key].textContent = run.text[key] || 'Belum ada ucapan yang dikenali.';
+      run.delay[key].push(Math.max(0, performance.now() - run.chunkReady));
+      if (key === 'noisy') {
+        run.pending = false;
+        processAvailable(run);
+      }
+    };
+  } catch (error) {
+    closeSession(run, error.name === 'NotAllowedError' ? 'Izin mikrofon ditolak.' : error.message, true);
+  }
+}
+
+function save() {
+  if (!attempt || !words(ui.reference.value).length) return;
+  const reference = ui.reference.value.trim();
+  const result = {reference, language: attempt.language, text: attempt.text, delay: attempt.delay,
+    snr: attempt.snr, clean: score(reference, attempt.text.clean), noisy: score(reference, attempt.text.noisy)};
+  records.push(result);
+  const row = document.createElement('tr');
+  for (const value of [records.length, languageNames[result.language], reference,
+    percent(result.clean.errors, result.clean.count), percent(result.noisy.errors, result.noisy.count)]) {
+    row.insertCell().textContent = value;
+  }
+  ui['table-wrap'].hidden = false;
+  ui.export.disabled = false;
+  const totalWords = records.reduce((n, record) => n + record.clean.count, 0);
+  const aggregate = key => percent(records.reduce((n, record) => n + record[key].errors, 0), totalWords);
+  ui.summary.textContent = records.length + ' dari 20 kalimat · WER gabungan: bersih ' +
+    aggregate('clean') + ', bising ' + aggregate('noisy') + '.';
+  clearAttempt();
+  ui.reference.value = '';
+  message(records.length === total ? 'Semua kalimat selesai. Unduh CSV untuk menyimpan hasil.' : 'Kalimat tersimpan. Siap merekam kalimat berikutnya.');
+  updateControls();
+}
+
+function exportCsv() {
+  const mean = values => values.length ? (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1) : '';
+  const escape = value => {
+    const safe = typeof value === 'string' && /^[\s]*[=+\-@]/.test(value) ? "'" + value : String(value);
+    return '"' + safe.replaceAll('"', '""') + '"';
+  };
+  const rows = [
+    ['Nomor', 'Bahasa', 'Acuan', 'Transkrip bersih', 'Transkrip bising', 'Kata acuan',
+      'Kesalahan bersih', 'Kesalahan bising', 'WER bersih (%)', 'WER bising (%)',
+      'Rata-rata jeda bersih setelah potongan (ms)', 'Rata-rata jeda bising setelah potongan (ms)', 'Target SNR (dB)'],
+    ...records.map((r, i) => [i + 1, languageNames[r.language], r.reference, r.text.clean, r.text.noisy, r.clean.count,
+      r.clean.errors, r.noisy.errors, 100 * r.clean.errors / r.clean.count, 100 * r.noisy.errors / r.noisy.count,
+      mean(r.delay.clean), mean(r.delay.noisy), r.snr]),
+  ];
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(row => row.map(escape).join(',')).join('\r\n')], {type: 'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'lingua-hasil-uji.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+ui.record.addEventListener('click', start);
+ui.stop.addEventListener('click', () => { if (session) stopCapture(session); });
+ui.reference.addEventListener('input', updateScores);
+ui.save.addEventListener('click', save);
+ui.export.addEventListener('click', exportCsv);
+ui.background.addEventListener('play', () => { if (session) ui.background.pause(); });
+ui.audio.addEventListener('play', () => { if (session) ui.audio.pause(); });
 window.addEventListener('pagehide', () => {
-  sessionId += 1;
-  releaseMic();
-  if (context) context.close().catch(() => {});
+  if (session) closeSession(session, '');
   if (audioUrl) URL.revokeObjectURL(audioUrl);
 });

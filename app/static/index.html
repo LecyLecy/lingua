@@ -20,7 +20,7 @@
         <img class="brand-mark" src="/static/lingua-icon.svg" alt="" width="37" height="37">
         <span>lingua<span class="brand-dot">.</span></span>
       </a>
-      <div class="topbar-right"><span class="status-pill"><span></span> Berjalan lokal</span></div>
+      <div class="topbar-right"><a class="status-pill" href="/testing">Ruang uji</a><span class="status-pill"><span></span> Berjalan lokal</span></div>
     </header>
 
     <main class="main">
@@ -41,6 +41,12 @@
           <div class="stage-top"><div class="stage-label"><span class="stage-led"></span> Transkripsi langsung</div><div class="timer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span id="timer">00:00</span></div></div>
           <div class="captions">
             <div class="caption-block"><div class="caption-label"><span class="caption-indicator"></span> <span id="source-caption-label">Transkrip · Indonesia</span></div><p id="source-caption" class="caption-placeholder">Hasil transkripsi akan muncul di sini.</p></div>
+            <div class="caption-rule" aria-hidden="true"></div>
+            <div class="caption-block translated">
+              <div class="caption-label"><span class="caption-indicator"></span> <span id="translation-label">Terjemahan · Inggris</span></div>
+              <p id="translation-caption" lang="en" hidden></p>
+              <p id="translation-status" class="caption-placeholder" role="status">Hasil terjemahan akan muncul di sini.</p>
+            </div>
           </div>
           <div class="stage-bottom"><div class="sound-indicator"><span class="sound-bars" id="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="sound-label">Mikrofon belum aktif</span></div><span class="stage-note">Lingua untuk percakapanmu</span></div>
         </div>
@@ -50,7 +56,7 @@
           <div><strong id="recording-title">Rekaman sesi</strong><p>Putar kembali suara yang direkam selama sesi ini.</p></div>
           <audio id="recording-playback" controls preload="metadata" aria-label="Putar rekaman sesi"></audio>
         </section>
-        <div id="notice" class="notice" role="status" aria-live="polite"><span class="notice-icon" aria-hidden="true">i</span><span>Transkripsi diproses secara lokal di perangkat ini.</span></div>
+        <div id="notice" class="notice" role="status" aria-live="polite"><span class="notice-icon" aria-hidden="true">i</span><span>Audio diproses secara lokal. Jika terjemahan aktif, teks transkrip dikirim ke Google Gemini.</span></div>
       </section>
 
       <section class="bottom-info" aria-label="Petunjuk penggunaan"><div class="info-item"><span class="info-icon">✦</span><div><strong>Dibuat untuk memahami</strong><p>Ikuti percakapan dengan lebih nyaman.</p></div></div><div class="info-item"><span class="info-icon privacy-icon">◇</span><div><strong>Privasi percakapanmu</strong><p>Audio tidak disimpan pada versi ini.</p></div></div><div class="info-item"><span class="info-icon">◉</span><div><strong>Gunakan mikrofon yang jelas</strong><p>Letakkan perangkat dekat pembicara.</p></div></div></section>

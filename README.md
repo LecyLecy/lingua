@@ -6,6 +6,8 @@
 
 Lingua adalah aplikasi transkripsi langsung untuk membantu mahasiswa mengikuti pembicara berbahasa Indonesia atau Inggris. Pilih bahasa, izinkan mikrofon, lalu mulai mendengarkan. Aplikasi memproses suara di komputer sendiri dalam potongan 4 detik dan menampilkan hasilnya di browser. Setelah sesi berhenti, rekaman bisa diputar ulang.
 
+Jika Gemini dikonfigurasi, Lingua juga menampilkan terjemahan otomatis ke bahasa lainnya sambil transkrip diperbarui.
+
 ![Tampilan aplikasi Lingua saat menampilkan transkripsi langsung dan pemutar rekaman sesi](assets/lingua-app-preview.png)
 
 ## Jalankan di komputer sendiri
@@ -15,7 +17,7 @@ Butuh Git dan Python 3.11 atau lebih baru. Contoh perintah berikut untuk PowerSh
 **1. Siapkan proyek dan dependensi**
 
 ```powershell
-git clone -b dev https://github.com/LecyLecy/lingua.git
+git clone -b main https://github.com/LecyLecy/lingua.git
 cd lingua
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r app/requirements.txt
@@ -41,6 +43,24 @@ Unduh [checkpoint `latest.pt`](https://drive.google.com/file/d/1HD9Uhxll52GuqTPo
 ```
 
 Selama server berjalan, buka [Lingua di http://127.0.0.1:8000](http://127.0.0.1:8000). Pilih **Bahasa Indonesia** atau **Bahasa Inggris**, tekan **Mulai mendengarkan**, lalu izinkan akses mikrofon.
+
+## Terjemahan otomatis dengan API key Gemini sendiri
+
+1. Buat API key untuk proyekmu di [Google AI Studio](https://aistudio.google.com/api-keys).
+2. Jika server Lingua sudah berjalan, hentikan dengan **Ctrl+C**. Dari folder proyek, jalankan perintah berikut di PowerShell dengan mengganti `API_KEY_KAMU` dengan key milikmu:
+
+   ```powershell
+   $env:GEMINI_API_KEY = 'API_KEY_KAMU'
+   .\.venv\Scripts\python.exe -m uvicorn app.server:app --host 127.0.0.1 --port 8000
+   ```
+
+3. Buka [Lingua](http://127.0.0.1:8000), pilih bahasa pembicara, lalu mulai mendengarkan. Transkrip Indonesia otomatis diterjemahkan ke Inggris, dan transkrip Inggris ke Indonesia. Hasil muncul di bawah transkrip.
+
+Supaya key tetap tersimpan saat terminal ditutup, buat file `.env` di folder utama Lingua dan isi dengan `GEMINI_API_KEY=API_KEY_KAMU`. Jalankan ulang server setelah mengubah file. Jika key juga diatur di terminal, server memakai nilai dari terminal.
+
+Model bawaan adalah `gemini-3.5-flash-lite`. Untuk memakai model Gemini lain yang mendukung keluaran teks, atur `$env:GEMINI_MODEL = 'nama-model'` sebelum menjalankan server.
+
+Simpan API key di server dan jangan masukkan ke file Git atau kode browser. Audio tetap diproses oleh Whisper di komputermu. Gemini menerima teks transkrip dan membutuhkan internet. Kuota mengikuti proyek Google milikmu. Tanpa key atau jika Gemini gagal, transkripsi lokal tetap berjalan.
 
 ## Hasil model dan eksperimen
 
@@ -72,6 +92,20 @@ WER train diukur pada 100 rekaman per bahasa. WER dev dihitung pada seluruh spli
 | Inggris | 647 | 14,66% | 6,59% | 42,17% |
 
 CER mengukur kesalahan karakter. Potongan 4 detik tanpa overlap dipilih untuk transkripsi langsung karena memberi WER Indonesia dan rata-rata dua bahasa terendah di antara metode potongan yang diuji. Angka ini diukur pada rekaman FLEURS. [Evaluasi audio utuh](notebooks/05_test.ipynb) · [Perbandingan empat metode](https://colab.research.google.com/drive/1yQl22FW6yGGwCUGfbkV0Nl7LMzmH54YE#scrollTo=TZ-L-1XZkL9c)
+
+### Evaluasi langsung aplikasi (Ruang uji)
+
+Untuk pengujian berikutnya, tersedia [20 kalimat Indonesia dan 20 kalimat Inggris](docs/KALIMAT_UJI.md) yang sudah diperiksa terhadap transkrip FLEURS lokal. Daftar baru ini belum dipakai untuk menghasilkan angka di bawah.
+
+Pengujian langsung melalui mikrofon di `/testing` pada CPU lokal (10 kalimat Indonesia, 75 kata acuan; 10 kalimat Inggris, 89 kata acuan) membandingkan audio asli terhadap audio yang dicampur dengung ventilasi sintetis (target SNR 10 dB) pada potongan 4 detik:
+
+| Bahasa | WER bersih | WER suara latar (10 dB) | Jeda proses bersih (rata-rata) | Jeda proses bising (rata-rata) |
+| --- | ---: | ---: | ---: | ---: |
+| Indonesia | 30,67% | 36,00% | 390,3 ms | 737,2 ms |
+| Inggris | 13,48% | 14,61% | 293,4 ms | 557,3 ms |
+| **Gabungan** | **21,34%** | **24,39%** | **341,9 ms** | **647,3 ms** |
+
+Jeda proses diukur setelah tiap potongan 4 detik selesai direkam (jeda bising mencakup antrean inferensi pembanding pada CPU). Rincian lengkap ada di [docs/MODEL.md](docs/MODEL.md).
 
 ## Folder penting
 

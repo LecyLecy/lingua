@@ -1,6 +1,9 @@
 'use strict';
 
 const source = document.querySelector('#source-language');
+const translationLabel = document.querySelector('#translation-label');
+const translationCaption = document.querySelector('#translation-caption');
+const translationStatus = document.querySelector('#translation-status');
 const noiseEnabled = document.querySelector('#noise-enabled');
 const record = document.querySelector('#record');
 const recordLabel = document.querySelector('#record-label');
@@ -21,7 +24,7 @@ let socket = null;
 let audioProcessor = null;
 let pendingSamples = [];
 let waitingForModel = false;
-let runningText = '';
+let translationSession = null;
 let finishing = false;
 let recorder = null;
 let recordingUrl = null;
@@ -76,7 +79,64 @@ function finishCapture() {
 }
 
 const languageName = { id: 'INDONESIA', en: 'INGGRIS' };
-const defaultNotice = 'Transkripsi diproses secara lokal di perangkat ini.';
+const defaultNotice = 'Audio diproses secara lokal. Jika terjemahan aktif, teks transkrip dikirim ke Google Gemini.';
+
+function setTranslationLanguage(language) {
+  const target = language === 'id' ? 'en' : 'id';
+  translationLabel.textContent = 'Terjemahan · ' + languageName[target];
+  translationCaption.lang = target;
+}
+
+function startTranslation(available, language) {
+  translationSession?.controller.abort();
+  setTranslationLanguage(language);
+  translationCaption.textContent = '';
+  translationCaption.hidden = true;
+  translationStatus.hidden = false;
+  translationStatus.textContent = available
+    ? 'Menunggu transkrip...'
+    : 'Atur GEMINI_API_KEY untuk mengaktifkan terjemahan.';
+  translationSession = available
+    ? { language, controller: new AbortController(), pending: [], busy: false, error: '' }
+    : null;
+}
+
+async function translatePending(session) {
+  if (session.busy) return;
+  session.busy = true;
+  const { signal } = session.controller;
+  while (session.pending.length && !signal.aborted) {
+    let text = session.pending.shift();
+    while (session.pending.length && text.length + session.pending[0].length < 4000) {
+      text += ' ' + session.pending.shift();
+    }
+    translationStatus.textContent = 'Menerjemahkan...';
+    translationStatus.hidden = false;
+    try {
+      const response = await fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: session.language, text }),
+        signal,
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(typeof result.detail === 'string' ? result.detail : 'Terjemahan gagal.');
+      }
+      if (signal.aborted) return;
+      translationCaption.textContent = [translationCaption.textContent, result.text].filter(Boolean).join(' ');
+      translationCaption.hidden = false;
+    } catch (error) {
+      if (signal.aborted) return;
+      session.error = 'Sebagian transkrip belum diterjemahkan. ' + (error instanceof TypeError
+        ? 'Periksa koneksi ke server Lingua.'
+        : error.message);
+    }
+  }
+  session.busy = false;
+  translationStatus.textContent = session.error;
+  translationStatus.hidden = !session.error;
+}
 
 function setNotice(message, isError = false) {
   notice.classList.toggle('error', isError);
@@ -86,6 +146,7 @@ function setNotice(message, isError = false) {
 function updateLanguages() {
   document.querySelector('#source-icon').src = source.value === 'id' ? '/static/flag-indonesia.svg' : '/static/flag-england.svg';
   document.querySelector('#source-caption-label').textContent = `Transkrip · ${languageName[source.value]}`;
+  if (!translationSession) setTranslationLanguage(source.value);
 }
 
 source.addEventListener('change', updateLanguages);
@@ -150,10 +211,12 @@ async function startSession() {
     if (context.state === 'suspended') await context.resume();
     if (thisRequest !== requestId) return;
     const input = context.createMediaStreamSource(stream);
+    const language = source.value;
+    startTranslation(status.translation_available, language);
     const sessionSocket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/transcribe`);
     socket = sessionSocket;
     await new Promise((resolve, reject) => {
-      sessionSocket.onopen = () => sessionSocket.send(JSON.stringify({language: source.value, noise: noiseEnabled.checked}));
+      sessionSocket.onopen = () => sessionSocket.send(JSON.stringify({language, noise: noiseEnabled.checked}));
       sessionSocket.onerror = () => reject(new Error('socket'));
       sessionSocket.onmessage = event => {
         const message = JSON.parse(event.data);
@@ -161,10 +224,13 @@ async function startSession() {
         if (message.ready) { resolve(); return; }
         waitingForModel = false;
         if (message.text) {
-          runningText = message.text;
           const caption = document.querySelector('#source-caption');
           caption.classList.remove('caption-placeholder');
-          caption.textContent = runningText;
+          caption.textContent = message.text;
+        }
+        if (message.segment && translationSession) {
+          translationSession.pending.push(message.segment);
+          void translatePending(translationSession);
         }
         if (finishing) {
           if (pendingSamples.length >= 4800) sendPending(Math.min(pendingSamples.length, 64000));
@@ -177,7 +243,6 @@ async function startSession() {
     let recordingStarted = false;
     try { recordingStarted = startRecording(stream); }
     catch (error) { console.error('Rekaman tidak tersedia:', error); }
-    runningText = '';
     document.querySelector('#source-caption').textContent = 'Mendengarkan...';
     document.querySelector('#source-caption').classList.add('caption-placeholder');
     audioProcessor = context.createScriptProcessor(4096, 1, 1);
@@ -228,7 +293,10 @@ async function startSession() {
     document.querySelector('#sound-label').textContent = 'Mikrofon aktif';
     document.querySelector('#action-title').textContent = 'Mikrofon sedang aktif';
     document.querySelector('#action-description').textContent = 'Tekan berhenti untuk mematikan mikrofon.';
-    setNotice(!recordingStarted ? 'Browser tidak dapat merekam sesi; transkripsi tetap berjalan.' : noiseEnabled.checked ? 'Mikrofon aktif. Noise sintetis diaktifkan untuk pengujian.' : 'Mikrofon aktif. Transkripsi diproses di perangkat ini.', !recordingStarted);
+    const recordingNotice = !recordingStarted
+      ? 'Browser tidak dapat merekam sesi; transkripsi tetap berjalan.'
+      : noiseEnabled.checked ? 'Mikrofon aktif. Noise sintetis diaktifkan untuk pengujian.' : 'Mikrofon aktif.';
+    setNotice(recordingNotice + ' ' + defaultNotice, !recordingStarted);
   } catch (error) {
     if (thisRequest === requestId) stopSession(error.message === 'model' ? 'Model belum siap. Periksa server dan checkpoint.' : errorMessage(error), true);
   } finally {
@@ -239,6 +307,7 @@ async function startSession() {
 record.addEventListener('click', () => { if (stream) finishCapture(); else startSession(); });
 window.addEventListener('pagehide', () => {
   recordingGeneration += 1;
+  translationSession?.controller.abort();
   stopSession();
   if (recordingUrl) URL.revokeObjectURL(recordingUrl);
 });

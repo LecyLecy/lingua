@@ -18,7 +18,7 @@ Nomor bagian di bawah merujuk ke dokumen tersebut. `Wajib` berarti dinyatakan se
 
 ### Penerapan Lingua
 
-Lingua ditujukan bagi mahasiswa yang perlu mengikuti pembicara bahasa Indonesia atau Inggris. Aplikasi menampilkan transkrip dalam bahasa yang dipilih; terjemahan tidak termasuk ruang lingkup saat ini. Identifikasi calon pengguna yang benar-benar dapat ditemui dan uji skenario penggunaannya; deskripsi kelompok saja belum membuktikan kebutuhan nyata.
+Lingua ditujukan bagi mahasiswa yang perlu mengikuti pembicara bahasa Indonesia atau Inggris. Aplikasi menampilkan transkrip dalam bahasa yang dipilih. Terjemahan teks otomatis tersedia sebagai fitur tambahan jika Gemini dikonfigurasi. Identifikasi calon pengguna yang benar-benar dapat ditemui dan uji skenario penggunaannya; deskripsi kelompok saja belum membuktikan kebutuhan nyata.
 
 ## 2. Learning outcomes
 
@@ -70,7 +70,7 @@ Model A adalah CNN + BiGRU + CTC yang dilatih dari awal. Model B adalah Whisper 
 
 ### Penerapan Lingua
 
-Aplikasi memakai satu model ASR terpilih dan pengguna memilih bahasa pembicara: Indonesia atau Inggris. Output berupa transkrip dalam bahasa yang sama, tanpa terjemahan. Larangan eksplisit sumber menyasar **API speech recognition eksternal**.
+Aplikasi memakai satu model ASR lokal dan pengguna memilih bahasa pembicara: Indonesia atau Inggris. Output ASR berupa transkrip dalam bahasa yang sama. Gemini secara opsional menerjemahkan teks setelah proses ASR. Larangan eksplisit sumber menyasar **API speech recognition eksternal**.
 
 ## 6. Rancangan dan evaluasi eksperimen
 
@@ -198,8 +198,8 @@ Status di bawah berdasarkan file proyek yang diperiksa dan hasil Colab yang terc
 | Baseline + dua kondisi DL | **Tersedia:** baseline Model B dan tiga eksperimen satu variabel E1–E3. Model A digunakan sebagai pembanding dengan beberapa perbedaan sekaligus. Lihat `docs/MODEL.md`. |
 | Loss dan metrik train/dev tiap epoch | **Tersedia untuk run Model B:** notebook 04 mencatat loss dan WER train/dev per epoch; train WER memakai subset tetap dan cara ukur train/dev berbeda. Lengkapi interpretasi dengan batasan tersebut. |
 | Test dan pemilihan | **Sebagian:** model dipilih berdasarkan dev. Evaluasi ulang Notebook 06 mencakup semua 1.334 rekaman dan hasil audio utuh sama dengan Notebook 05. FLEURS test ikut menentukan pilihan metode potongan, sehingga data independen diperlukan untuk estimasi akhir yang independen. |
-| Aplikasi lokal real-time | **Terimplementasi:** aplikasi FastAPI menerima mikrofon dan menampilkan transkrip parsial menggunakan Whisper + LoRA lokal. Kualitas dan latency dalam penggunaan nyata masih perlu diukur. |
-| Kondisi SR dan latency | **Belum terbukti:** WER/CER tersedia pada rekaman FLEURS, tetapi belum ada bukti pengujian kondisi aplikasi normal vs kondisi lain dan latency real-time pada perangkat aplikasi. |
+| Aplikasi lokal real-time | **Terimplementasi:** aplikasi FastAPI menerima mikrofon, menampilkan transkrip parsial menggunakan Whisper Base + LoRA lokal (potongan 4 detik), dan menyediakan Ruang Uji (`/testing`) serta pemutar rekaman sesi. Terjemahan teks Gemini bersifat opsional. |
+| Kondisi SR dan latency | **Sebagian:** pengujian langsung di Ruang Uji (`/testing`) pada CPU lokal sudah dijalankan untuk 10 kalimat Indonesia dan 10 kalimat Inggris (audio bersih vs dengung ventilasi sintetis SNR 10 dB): WER gabungan 21,34% → 24,39%, jeda pemrosesan rata-rata 341,9 ms (bersih) / 647,3 ms (bising) setelah potongan 4 detik. Lihat [MODEL.md](MODEL.md). Uji kebisingan kelas nyata dan evaluasi bersama 5+ pengguna masih diperlukan. |
 | Analisis kesalahan dan biaya | **Sebagian:** hasil dan contoh transkrip tersedia di notebook/Colab. Perlu analisis pola, robustness, training/inference time, memori, ukuran model, hardware, scalability, dan trade-off yang terdokumentasi. |
 | User testing | **Belum terbukti:** belum ditemukan bukti minimal lima target users nyata, tugas, observasi, feedback, analisis, atau persetujuan dosen untuk pengecualian. |
 | Technical report dan evidence | **Sebagian:** laporan kemajuan dan hasil eksperimen tersedia. Lengkapi technical report akhir, diagram, bukti pengujian pengguna, dan analisis gabungan. |
@@ -208,9 +208,8 @@ Status di bawah berdasarkan file proyek yang diperiksa dan hasil Colab yang terc
 
 ### Prioritas berikutnya
 
-1. Konfirmasi aturan AI, format/penyerahan kedua mata kuliah, serta identifikasi minimal lima calon pengguna yang sesuai.
-2. Dokumentasikan baseline Model B, E1–E3, dan Model A sebagai pembanding; selesaikan rekonsiliasi hasil notebook 05/06 dan pengujian kondisi SR yang relevan.
-3. Ukur latency aplikasi mikrofon yang sudah terintegrasi dan lakukan pengujian dalam kondisi nyata.
-4. Lakukan user testing nyata, analisis kesalahan dan trade-off, susun technical report, AI log, declaration, dan seluruh bukti.
+1. Konfirmasi aturan AI, format/penyerahan kedua mata kuliah, serta rekrut minimal lima calon pengguna nyata.
+2. Lakukan user testing dengan minimal 5 target pengguna (tugas realistis, observasi, dan feedback terstruktur) serta lengkapi analisis kesalahan dan trade-off komputasi/memori. [Kalimat uji tambahan](KALIMAT_UJI.md) tersedia untuk uji mikrofon dan belum menghasilkan skor.
+3. Susun technical report akhir, lengkapi AI Usage Log beserta verifikasi mahasiswa dan deklarasi AI, serta siapkan slide presentasi DL dan SR.
 
 Jangan mengubah atau mengklaim hasil yang sudah terjadi hanya agar checklist terlihat lengkap. Semua perubahan proyek berikutnya harus mempertahankan bukti, konsistensi evaluasi, dan batasan ASR lokal.

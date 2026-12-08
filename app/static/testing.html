@@ -3,51 +3,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lingua</title>
-  <link rel="icon" type="image/svg+xml" href="/static/lingua-icon.svg">
+  <title>Ruang uji · Lingua</title>
+  <link rel="icon" href="/static/lingua-icon.svg">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/testing.css">
-  <link rel="stylesheet" href="/static/language.css">
   <script src="/static/testing.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="/" aria-label="Lingua, halaman utama"><img class="brand-mark" src="/static/lingua-icon.svg" alt="" width="37" height="37"><span>lingua<span class="brand-dot">.</span></span></a>
-      <div class="topbar-right"><a href="/">Kembali ke real-time</a></div>
+      <div class="topbar-right"><a class="test-link" href="/">Kembali ke transkripsi</a></div>
     </header>
     <main class="test-main">
-      <div class="test-heading"><p class="test-eyebrow">Ruang uji</p><h1>Bicara sekali, bandingkan hasil.</h1><p>Ketiga metode memperbarui transkrip selama kamu berbicara.</p></div>
+      <header class="test-heading">
+        <h1>Ruang uji</h1>
+        <p>Rekam 20 kalimat, satu per satu. Setiap rekaman menghasilkan dua transkrip langsung.</p>
+      </header>
       <section class="test-panel" aria-labelledby="record-title">
-        <div class="test-panel-heading"><div><h2 id="record-title">Rekaman</h2><p>Maksimal 30 detik per rekaman.</p></div><span id="test-timer" class="test-timer">00:00 / 00:30</span></div>
-        <div class="test-actions">
-          <button id="test-record" class="record-button" type="button">Mulai mendengarkan</button>
-          <button id="test-stop" class="test-secondary" type="button" disabled>Berhenti</button>
+        <div class="test-panel-heading">
+          <h2 id="record-title">Kalimat <span id="test-number">1</span> dari 20</h2>
+          <span id="test-timer" class="test-timer">00:00 / 00:30</span>
         </div>
-        <p id="test-status" class="test-status" role="status" aria-live="polite">Siap merekam. Audio tetap di perangkat ini.</p>
+        <div class="test-controls">
+          <label>Bahasa rekaman
+            <select id="test-language"><option value="id">Bahasa Indonesia</option><option value="en">Bahasa Inggris</option></select>
+          </label>
+          <div class="test-actions">
+            <button id="test-record" class="record-button" type="button">Mulai merekam</button>
+            <button id="test-stop" class="test-secondary" type="button" disabled>Berhenti</button>
+          </div>
+        </div>
+        <p id="test-status" class="test-status" role="status">Maksimal 30 detik per kalimat.</p>
+        <details class="test-background">
+          <summary>Dengarkan contoh suara latar</summary>
+          <p>Dengung ventilasi sintetis berulang pada jalur bising di SNR 10 dB. Pratinjau ini berhenti saat mikrofon mulai merekam.</p>
+          <audio id="test-background" controls loop preload="none" src="/api/testing/background"></audio>
+        </details>
         <div id="test-player" class="test-player" hidden>
-          <label for="test-audio">Dengarkan kembali</label>
+          <label for="test-audio">Rekaman asli</label>
           <audio id="test-audio" controls></audio>
           <a id="test-download" class="test-secondary" download="lingua-rekaman.wav">Unduh WAV</a>
-          <small>WAV mono · 16 kHz · float32, sesuai format audio FLEURS yang diperiksa.</small>
         </div>
       </section>
-      <section class="test-panel" aria-labelledby="predict-title">
-        <div class="test-panel-heading"><div><h2 id="predict-title">Prediksi</h2><p>Pilih bahasa yang diucapkan dalam rekaman.</p></div></div>
-        <div class="test-predict">
-          <label for="test-language">Bahasa rekaman</label>
-          <span class="test-language-wrap"><img id="test-flag" class="language-flag" src="/static/flag-indonesia.svg" alt=""><select id="test-language"><option value="id">Bahasa Indonesia</option><option value="en">Bahasa Inggris</option></select></span>
+      <section class="test-panel" aria-labelledby="result-title">
+        <h2 id="result-title">Hasil transkripsi</h2>
+        <div class="test-results">
+          <article class="test-result"><h3>Bersih</h3><p id="test-clean">Transkrip akan muncul di sini.</p><strong id="test-clean-wer">WER belum tersedia</strong></article>
+          <article class="test-result test-result-noisy"><h3>Dengan suara latar</h3><p id="test-noisy">Transkrip akan muncul di sini.</p><strong id="test-noisy-wer">WER belum tersedia</strong></article>
         </div>
-        <label class="test-noise"><input id="test-noise" type="checkbox" checked><span>Tambahkan noise sintetis (SNR 15 dB, sekitar 50% potongan)</span></label>
-        <p class="test-explanation">Ketiga metode memakai audio yang sama. Noise hanya untuk prediksi; unduhan tetap rekaman asli.</p>
-        <div class="test-results" aria-live="polite">
-          <div class="test-result"><span>Rekaman utuh</span><p id="test-result-full">Hasil akan muncul di sini.</p><small id="test-time-full"></small></div>
-          <div class="test-result"><span>Potongan 4 detik</span><p id="test-result-chunks">Hasil akan muncul di sini.</p><small id="test-time-chunks"></small></div>
-          <div class="test-result"><span>Potongan 4 detik + tumpang tindih 1 detik</span><p id="test-result-overlap">Hasil akan muncul di sini.</p><small id="test-time-overlap"></small></div>
+        <label class="test-reference" for="test-reference">Transkrip acuan</label>
+        <textarea id="test-reference" rows="2" maxlength="1000" placeholder="Ketik persis kata-kata yang kamu ucapkan."></textarea>
+        <p class="test-help">WER dihitung otomatis setelah rekaman selesai dan teks acuan tersedia.</p>
+        <button id="test-save" class="test-secondary" type="button" disabled>Simpan dan lanjut</button>
+      </section>
+      <section class="test-panel" aria-labelledby="saved-title">
+        <div class="test-panel-heading"><h2 id="saved-title">Hasil tersimpan</h2><button id="test-export" class="test-secondary" type="button" disabled>Unduh CSV</button></div>
+        <p id="test-summary" class="test-status">0 dari 20 kalimat.</p>
+        <div class="test-table-wrap" hidden id="test-table-wrap">
+          <table><thead><tr><th>No.</th><th>Bahasa</th><th>Acuan</th><th>WER bersih</th><th>WER bising</th></tr></thead><tbody id="test-table"></tbody></table>
         </div>
       </section>
     </main>
-    <footer><span><span class="footer-mark">✳</span> Lingua</span><span>Uji audio secara lokal.</span></footer>
+    <footer><span>Lingua</span><span>Uji audio secara lokal.</span></footer>
   </div>
 </body>
 </html>

@@ -21,6 +21,8 @@ Untuk tiap bahasa, metadata berada di `data/<bahasa>/{train,dev,test}.tsv` dan a
 
 ## Verifikasi
 
+[Kalimat uji mikrofon](../docs/KALIMAT_UJI.md) disimpan terpisah dari data FLEURS. Kalimat ini tidak dipakai untuk melatih atau memilih model.
+
 Sebelum preprocessing, periksa kecocokan audio dan transkrip, file rusak, durasi, jumlah data, dan pemisahan `train`, `dev`, `test` untuk tiap bahasa. Catat masalah dan pengecualian; jangan ubah data asli.
 
 Rasio metadata bawaan train/dev/test: Indonesia **71,3% / 9,7% / 19,0%**; Inggris **71,4% / 10,8% / 17,8%**. Audit lokal sebelumnya membaca seluruh 7.259 pasangan; 18 durasi berada di luar batas tinjauan. Jalankan notebook 01 untuk memeriksa data sendiri, termasuk kemungkinan kebocoran dan kalimat paralel antarbahasa.
