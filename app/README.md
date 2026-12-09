@@ -18,7 +18,7 @@ Jika server diberi `GEMINI_API_KEY`, tersedia tiga fitur Gemini tanpa menghambat
 - **Terjemahan otomatis Indonesia ↔ Inggris:** setiap potongan transkrip baru diterjemahkan secara paralel ke bahasa satunya.
 - **Ringkasan pasca-rekaman:** setelah sesi berhenti, transkrip dengan minimal 40 kata (dapat diubah lewat `SUMMARY_MIN_WORDS`) diringkas otomatis menjadi 2–4 poin singkat.
 
-Lihat [cara memakai API key sendiri](../README.md#terjemahan-otomatis-dengan-api-key-gemini-sendiri).
+Lihat [cara memakai API key sendiri](../README.md#terjemahan-dan-ringkasan-dengan-gemini-opsional).
 
 Setelah sesi berhenti, pemutar **Rekaman sesi** (WAV 16 kHz mono) muncul bersama tombol **Unduh WAV**. Rekaman disusun langsung di memori browser dari suara mikrofon asli tanpa noise sintetis yang ditambahkan di server, dan dibersihkan saat sesi baru dimulai. Audio tidak disimpan sebagai file otomatis.
 

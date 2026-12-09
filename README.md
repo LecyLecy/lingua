@@ -106,7 +106,7 @@ Selanjutnya, unduh [checkpoint `latest.pt`](https://drive.google.com/file/d/1HD9
 
 </details>
 
-Buka **[http://127.0.0.1:8000](http://127.0.0.1:8000)** di browser. Pilih mode **Auto**, **ID**, atau **EN**, klik tombol mikrofon (atau tekan `Spasi`), lalu izinkan akses mikrofon. Untuk mengukur akurasi langsung, buka panel **Transkrip acuan**, tempel teks acuan, lalu tekan **Submit transkrip** sebelum merekam.
+Buka **[http://127.0.0.1:8000](http://127.0.0.1:8000)** di browser. Pilih mode **Auto**, **ID**, atau **EN**, klik tombol mikrofon (atau tekan `Spasi`), lalu izinkan akses mikrofon. Untuk mengukur akurasi langsung, buka panel **Transkrip acuan**, tempel teks acuan, lalu tekan **Simpan acuan & mulai sesi baru** sebelum merekam.
 
 ---
 
