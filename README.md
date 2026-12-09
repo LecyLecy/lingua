@@ -8,7 +8,7 @@ Lingua adalah aplikasi transkripsi langsung untuk membantu mahasiswa mengikuti p
 
 Jika Gemini dikonfigurasi, Lingua juga mendukung deteksi bahasa otomatis pada 2,5 detik awal (dengan fallback lokal Whisper), terjemahan otomatis ke bahasa lainnya sambil transkrip diperbarui, serta ringkasan sesi otomatis untuk transkrip minimal 40 kata.
 
-![Tampilan aplikasi Lingua saat menampilkan transkripsi langsung dan pemutar rekaman sesi](assets/lingua-app-preview.png)
+![Tampilan aplikasi Lingua untuk transkripsi langsung Indonesia dan Inggris](assets/lingua-app-preview.png)
 
 ## Jalankan di komputer sendiri
 
@@ -94,6 +94,8 @@ WER train diukur pada 100 rekaman per bahasa. WER dev dihitung pada seluruh spli
 CER mengukur kesalahan karakter. Potongan 4 detik tanpa overlap dipilih untuk transkripsi langsung karena memberi WER Indonesia dan rata-rata dua bahasa terendah di antara metode potongan yang diuji. Angka ini diukur pada rekaman FLEURS. [Evaluasi audio utuh](notebooks/05_test.ipynb) · [Perbandingan empat metode](https://colab.research.google.com/drive/1yQl22FW6yGGwCUGfbkV0Nl7LMzmH54YE#scrollTo=TZ-L-1XZkL9c)
 
 ### Evaluasi langsung aplikasi (Ruang uji)
+
+![Tampilan halaman Ruang uji Lingua untuk perbandingan kondisi bersih dan bising](assets/lingua-testing-preview.png)
 
 Untuk pengujian berikutnya, tersedia [20 kalimat Indonesia dan 20 kalimat Inggris](docs/KALIMAT_UJI.md) yang sudah diperiksa terhadap transkrip FLEURS lokal. Daftar baru ini belum dipakai untuk menghasilkan angka di bawah.
 
