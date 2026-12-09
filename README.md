@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/lingua-icon.svg" alt="Ikon Lingua" width="76" />
+  <img src="assets/lingua-logo.svg" alt="Ikon Lingua" width="76" />
   <h1>Lingua</h1>
   <p>
     Aplikasi transkripsi langsung lokal untuk Bahasa Indonesia dan Bahasa Inggris berbasis <strong>Whisper Base + LoRA</strong>.
