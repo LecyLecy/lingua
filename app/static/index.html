@@ -30,20 +30,53 @@
       </section>
 
       <section class="workspace" aria-label="Pengaturan dan transkripsi">
-        <div class="workspace-head"><div><h2>Ruang transkripsi</h2><p>Pilih bahasa pembicara dan mulai mendengarkan.</p></div><span class="session-badge"><span id="session-dot"></span><span id="session-label">Siap dimulai</span></span></div>
+        <div class="workspace-head"><div><h2>Ruang transkripsi</h2><p>Gunakan mode otomatis atau pilih bahasa pembicara, lalu mulai mendengarkan.</p></div><span class="session-badge"><span id="session-dot"></span><span id="session-label">Siap dimulai</span></span></div>
+
+        <section id="eval-panel" class="eval-panel" aria-labelledby="eval-title">
+          <div class="eval-head">
+            <div class="eval-head-top">
+              <div class="eval-title-wrap"><span class="eval-dot" aria-hidden="true"></span><strong id="eval-title">Transkrip acuan · WER &amp; CER <span class="eval-optional">(opsional)</span></strong></div>
+              <span id="eval-saved" class="eval-saved" hidden>Acuan tersimpan</span>
+            </div>
+            <p class="eval-desc">Masukkan transkrip acuan lalu klik <strong>Submit transkrip</strong>. WER &amp; CER otomatis dihitung saat transkrip acuan dan hasil transkripsi keduanya tersedia.</p>
+          </div>
+          <form id="eval-form" class="eval-form">
+            <textarea id="reference-input" class="eval-textarea" rows="3" placeholder="Tempel atau ketik transkrip acuan di sini (opsional)..." aria-label="Transkrip acuan (opsional)"></textarea>
+            <div class="eval-actions">
+              <span class="eval-hint">Huruf besar/kecil dan tanda baca diabaikan.</span>
+              <div class="eval-buttons">
+                <button id="eval-clear" class="eval-clear" type="button">Bersihkan</button>
+                <button id="eval-submit" class="eval-submit" type="submit">Submit transkrip</button>
+              </div>
+            </div>
+          </form>
+          <div id="eval-results" class="eval-results" hidden aria-live="polite">
+            <div class="eval-metric">
+              <span class="eval-metric-label">WER · Word Error Rate</span>
+              <strong id="eval-wer-value" class="eval-metric-value">0%</strong>
+              <small id="eval-wer-detail" class="eval-metric-detail"></small>
+            </div>
+            <div class="eval-metric">
+              <span class="eval-metric-label">CER · Character Error Rate</span>
+              <strong id="eval-cer-value" class="eval-metric-value">0%</strong>
+              <small id="eval-cer-detail" class="eval-metric-detail"></small>
+            </div>
+          </div>
+        </section>
 
         <div class="language-row">
-          <label class="language-field" for="source-language"><span>Bahasa pembicara</span><span class="select-wrap"><img class="language-flag" id="source-icon" src="/static/flag-indonesia.svg" alt=""><select id="source-language"><option value="id">Bahasa Indonesia</option><option value="en">Bahasa Inggris</option></select><span class="chevron" aria-hidden="true">⌄</span></span></label>
+          <label class="language-field" for="source-language"><span>Bahasa pembicara</span><span class="select-wrap"><img class="language-flag" id="source-icon" src="/static/flag-auto.svg" alt=""><select id="source-language"><option value="auto" selected>Otomatis (ID / EN)</option><option value="id">Bahasa Indonesia</option><option value="en">Bahasa Inggris</option></select><span class="chevron" aria-hidden="true">⌄</span></span></label>
         </div>
         <details class="advanced-options"><summary>Pengaturan tambahan</summary><label class="noise-option"><input id="noise-enabled" type="checkbox"><span><strong>Tambahkan noise sintetis</strong><small>Menambahkan noise pada sebagian audio masuk untuk pengujian. Model sudah dilatih dengan noise meski pilihan ini dimatikan.</small></span></label></details>
 
         <div class="caption-stage">
           <div class="stage-top"><div class="stage-label"><span class="stage-led"></span> Transkripsi langsung</div><div class="timer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span id="timer">00:00</span></div></div>
+          <div id="detecting-banner" class="detecting-banner" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span id="detecting-text">Mendeteksi bahasa pembicara...</span></div>
           <div class="captions">
-            <div class="caption-block"><div class="caption-label"><span class="caption-indicator"></span> <span id="source-caption-label">Transkrip · Indonesia</span></div><p id="source-caption" class="caption-placeholder">Hasil transkripsi akan muncul di sini.</p></div>
+            <div class="caption-block"><div class="caption-label"><span class="caption-indicator"></span> <span id="source-caption-label">Transkrip · Otomatis (ID / EN)</span></div><p id="source-caption" class="caption-placeholder">Hasil transkripsi akan muncul di sini.</p></div>
             <div class="caption-rule" aria-hidden="true"></div>
             <div class="caption-block translated">
-              <div class="caption-label"><span class="caption-indicator"></span> <span id="translation-label">Terjemahan · Inggris</span></div>
+              <div class="caption-label"><span class="caption-indicator"></span> <span id="translation-label">Terjemahan · Otomatis</span></div>
               <p id="translation-caption" lang="en" hidden></p>
               <p id="translation-status" class="caption-placeholder" role="status">Hasil terjemahan akan muncul di sini.</p>
             </div>
@@ -53,10 +86,22 @@
 
         <div class="action-row"><div class="action-copy"><span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 15a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3Z" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 11.5v.5a5.5 5.5 0 0 0 11 0v-.5M12 17.5V21m-2.5 0h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><div><strong id="action-title">Siap mendengarkan?</strong><p id="action-description">Pastikan mikrofonmu sudah terhubung.</p></div></div><button id="record" class="record-button" type="button"><span class="button-mic" aria-hidden="true">●</span><span id="record-label">Mulai mendengarkan</span></button></div>
         <section id="recording-panel" class="recording-panel" hidden aria-labelledby="recording-title">
-          <div><strong id="recording-title">Rekaman sesi</strong><p>Putar kembali suara yang direkam selama sesi ini.</p></div>
-          <audio id="recording-playback" controls preload="metadata" aria-label="Putar rekaman sesi"></audio>
+          <div><strong id="recording-title">Rekaman sesi</strong><p id="recording-meta">Putar kembali suara yang direkam selama sesi ini.</p></div>
+          <div class="recording-controls">
+            <audio id="recording-playback" controls preload="metadata" aria-label="Putar rekaman sesi"></audio>
+            <a id="recording-download" class="recording-download" download="lingua-rekaman.wav">Unduh WAV</a>
+          </div>
         </section>
-        <div id="notice" class="notice" role="status" aria-live="polite"><span class="notice-icon" aria-hidden="true">i</span><span>Audio diproses secara lokal. Jika terjemahan aktif, teks transkrip dikirim ke Google Gemini.</span></div>
+        <section id="summary-panel" class="summary-panel" hidden aria-labelledby="summary-label">
+          <div class="summary-head">
+            <div class="summary-title-wrap"><span class="summary-dot" aria-hidden="true"></span><strong id="summary-label">Ringkasan sesi</strong></div>
+            <span id="summary-meta" class="summary-meta"></span>
+          </div>
+          <div id="summary-loading" class="summary-loading" role="status" aria-live="polite" hidden><span class="spinner spinner-dark" aria-hidden="true"></span><span>Membuat ringkasan transkrip...</span></div>
+          <p id="summary-status" class="summary-status" role="status" hidden></p>
+          <div id="summary-content" class="summary-content" hidden></div>
+        </section>
+        <div id="notice" class="notice" role="status" aria-live="polite"><span class="notice-icon" aria-hidden="true">i</span><span>Transkripsi berjalan lokal. Mode otomatis mengirim cuplikan awal 2–3 detik sekali ke Gemini untuk deteksi bahasa; teks transkrip dikirim ke Gemini untuk terjemahan dan ringkasan.</span></div>
       </section>
 
       <section class="bottom-info" aria-label="Petunjuk penggunaan"><div class="info-item"><span class="info-icon">✦</span><div><strong>Dibuat untuk memahami</strong><p>Ikuti percakapan dengan lebih nyaman.</p></div></div><div class="info-item"><span class="info-icon privacy-icon">◇</span><div><strong>Privasi percakapanmu</strong><p>Audio tidak disimpan pada versi ini.</p></div></div><div class="info-item"><span class="info-icon">◉</span><div><strong>Gunakan mikrofon yang jelas</strong><p>Letakkan perangkat dekat pembicara.</p></div></div></section>

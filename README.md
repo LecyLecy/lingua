@@ -4,9 +4,9 @@
 
 # Lingua
 
-Lingua adalah aplikasi transkripsi langsung untuk membantu mahasiswa mengikuti pembicara berbahasa Indonesia atau Inggris. Pilih bahasa, izinkan mikrofon, lalu mulai mendengarkan. Aplikasi memproses suara di komputer sendiri dalam potongan 4 detik dan menampilkan hasilnya di browser. Setelah sesi berhenti, rekaman bisa diputar ulang.
+Lingua adalah aplikasi transkripsi langsung untuk membantu mahasiswa mengikuti pembicara berbahasa Indonesia atau Inggris. Gunakan mode **Otomatis (ID / EN)** atau pilih bahasa pembicara secara manual, izinkan mikrofon, lalu mulai mendengarkan. Aplikasi memproses suara di komputer sendiri dalam potongan 4 detik dan menampilkan hasilnya di browser. Di bagian atas ruang transkripsi tersedia panel opsional **Transkrip acuan (WER & CER)** untuk mengevaluasi hasil transkrip langsung, dan setelah sesi berhenti rekaman dapat diputar ulang atau diunduh sebagai WAV.
 
-Jika Gemini dikonfigurasi, Lingua juga menampilkan terjemahan otomatis ke bahasa lainnya sambil transkrip diperbarui.
+Jika Gemini dikonfigurasi, Lingua juga mendukung deteksi bahasa otomatis pada 2,5 detik awal (dengan fallback lokal Whisper), terjemahan otomatis ke bahasa lainnya sambil transkrip diperbarui, serta ringkasan sesi otomatis untuk transkrip minimal 40 kata.
 
 ![Tampilan aplikasi Lingua saat menampilkan transkripsi langsung dan pemutar rekaman sesi](assets/lingua-app-preview.png)
 
@@ -42,7 +42,7 @@ Unduh [checkpoint `latest.pt`](https://drive.google.com/file/d/1HD9Uhxll52GuqTPo
 .\.venv\Scripts\python.exe -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 ```
 
-Selama server berjalan, buka [Lingua di http://127.0.0.1:8000](http://127.0.0.1:8000). Pilih **Bahasa Indonesia** atau **Bahasa Inggris**, tekan **Mulai mendengarkan**, lalu izinkan akses mikrofon.
+Selama server berjalan, buka [Lingua di http://127.0.0.1:8000](http://127.0.0.1:8000). Gunakan mode **Otomatis (ID / EN)** atau pilih **Bahasa Indonesia** / **Bahasa Inggris**, tekan **Mulai mendengarkan**, lalu izinkan akses mikrofon. Jika ingin mengecek akurasi langsung, tempel teks acuan di panel opsional **Transkrip acuan · WER & CER** lalu klik **Submit transkrip** sebelum merekam; WER dan CER otomatis tampil saat rekaman dihentikan.
 
 ## Terjemahan otomatis dengan API key Gemini sendiri
 
@@ -54,13 +54,13 @@ Selama server berjalan, buka [Lingua di http://127.0.0.1:8000](http://127.0.0.1:
    .\.venv\Scripts\python.exe -m uvicorn app.server:app --host 127.0.0.1 --port 8000
    ```
 
-3. Buka [Lingua](http://127.0.0.1:8000), pilih bahasa pembicara, lalu mulai mendengarkan. Transkrip Indonesia otomatis diterjemahkan ke Inggris, dan transkrip Inggris ke Indonesia. Hasil muncul di bawah transkrip.
+3. Buka [Lingua](http://127.0.0.1:8000), gunakan mode **Otomatis (ID / EN)** atau pilih bahasa pembicara, lalu mulai mendengarkan. Pada mode otomatis, cuplikan awal 2,5 detik dikirim sekali ke Gemini untuk mendeteksi bahasa (jatuh balik ke Whisper lokal bila tidak tersedia). Transkrip Indonesia otomatis diterjemahkan ke Inggris, dan transkrip Inggris ke Indonesia. Setelah sesi berhenti, transkrip dengan minimal 40 kata (`SUMMARY_MIN_WORDS`) otomatis diringkas ke bahasa lawan.
 
 Supaya key tetap tersimpan saat terminal ditutup, buat file `.env` di folder utama Lingua dan isi dengan `GEMINI_API_KEY=API_KEY_KAMU`. Jalankan ulang server setelah mengubah file. Jika key juga diatur di terminal, server memakai nilai dari terminal.
 
 Model bawaan adalah `gemini-3.5-flash-lite`. Untuk memakai model Gemini lain yang mendukung keluaran teks, atur `$env:GEMINI_MODEL = 'nama-model'` sebelum menjalankan server.
 
-Simpan API key di server dan jangan masukkan ke file Git atau kode browser. Audio tetap diproses oleh Whisper di komputermu. Gemini menerima teks transkrip dan membutuhkan internet. Kuota mengikuti proyek Google milikmu. Tanpa key atau jika Gemini gagal, transkripsi lokal tetap berjalan.
+Simpan API key di server dan jangan masukkan ke file Git atau kode browser. Transkripsi ASR tetap dijalankan oleh Whisper di komputermu (pada mode manual, audio 100% lokal). Gemini membutuhkan internet dan kuota mengikuti proyek Google milikmu. Tanpa key atau jika Gemini gagal, transkripsi lokal tetap berjalan.
 
 ## Hasil model dan eksperimen
 

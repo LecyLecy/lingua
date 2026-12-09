@@ -18,7 +18,7 @@ Nomor bagian di bawah merujuk ke dokumen tersebut. `Wajib` berarti dinyatakan se
 
 ### Penerapan Lingua
 
-Lingua ditujukan bagi mahasiswa yang perlu mengikuti pembicara bahasa Indonesia atau Inggris. Aplikasi menampilkan transkrip dalam bahasa yang dipilih. Terjemahan teks otomatis tersedia sebagai fitur tambahan jika Gemini dikonfigurasi. Identifikasi calon pengguna yang benar-benar dapat ditemui dan uji skenario penggunaannya; deskripsi kelompok saja belum membuktikan kebutuhan nyata.
+Lingua ditujukan bagi mahasiswa yang perlu mengikuti pembicara bahasa Indonesia atau Inggris. Aplikasi mendukung mode otomatis (ID / EN) atau pemilihan bahasa manual untuk menampilkan transkrip lokal, dilengkapi panel opsional evaluasi WER & CER serta pemutar/unduh rekaman sesi. Terjemahan teks paralel, deteksi bahasa awal, dan ringkasan pasca-rekaman (≥40 kata) tersedia sebagai fitur tambahan jika Gemini dikonfigurasi. Identifikasi calon pengguna yang benar-benar dapat ditemui dan uji skenario penggunaannya; deskripsi kelompok saja belum membuktikan kebutuhan nyata.
 
 ## 2. Learning outcomes
 
@@ -70,7 +70,7 @@ Model A adalah CNN + BiGRU + CTC yang dilatih dari awal. Model B adalah Whisper 
 
 ### Penerapan Lingua
 
-Aplikasi memakai satu model ASR lokal dan pengguna memilih bahasa pembicara: Indonesia atau Inggris. Output ASR berupa transkrip dalam bahasa yang sama. Gemini secara opsional menerjemahkan teks setelah proses ASR. Larangan eksplisit sumber menyasar **API speech recognition eksternal**.
+Aplikasi memakai satu model ASR lokal dengan mode **Otomatis (ID / EN)** atau pilihan bahasa pembicara manual (Indonesia/Inggris). Output ASR berupa transkrip dalam bahasa yang sama. Gemini secara opsional membantu deteksi bahasa awal (cuplikan 2,5 detik pada mode otomatis, dengan fallback lokal Whisper), menerjemahkan teks secara paralel, dan meringkas transkrip ≥40 kata setelah sesi berhenti. Larangan eksplisit sumber menyasar **API speech recognition eksternal**; seluruh proses transkripsi tetap berjalan lokal menggunakan Whisper Base + LoRA.
 
 ## 6. Rancangan dan evaluasi eksperimen
 
@@ -198,7 +198,7 @@ Status di bawah berdasarkan file proyek yang diperiksa dan hasil Colab yang terc
 | Baseline + dua kondisi DL | **Tersedia:** baseline Model B dan tiga eksperimen satu variabel E1–E3. Model A digunakan sebagai pembanding dengan beberapa perbedaan sekaligus. Lihat `docs/MODEL.md`. |
 | Loss dan metrik train/dev tiap epoch | **Tersedia untuk run Model B:** notebook 04 mencatat loss dan WER train/dev per epoch; train WER memakai subset tetap dan cara ukur train/dev berbeda. Lengkapi interpretasi dengan batasan tersebut. |
 | Test dan pemilihan | **Sebagian:** model dipilih berdasarkan dev. Evaluasi ulang Notebook 06 mencakup semua 1.334 rekaman dan hasil audio utuh sama dengan Notebook 05. FLEURS test ikut menentukan pilihan metode potongan, sehingga data independen diperlukan untuk estimasi akhir yang independen. |
-| Aplikasi lokal real-time | **Terimplementasi:** aplikasi FastAPI menerima mikrofon, menampilkan transkrip parsial menggunakan Whisper Base + LoRA lokal (potongan 4 detik), dan menyediakan Ruang Uji (`/testing`) serta pemutar rekaman sesi. Terjemahan teks Gemini bersifat opsional. |
+| Aplikasi lokal real-time | **Terimplementasi:** aplikasi FastAPI menerima mikrofon, menampilkan transkrip parsial menggunakan Whisper Base + LoRA lokal (potongan 4 detik, mode Otomatis ID/EN atau manual), menyediakan panel opsional **Transkrip acuan (WER & CER)**, pemutar/unduh WAV **Rekaman sesi**, dan **Ruang Uji (`/testing`)**. Fitur Gemini opsional menyediakan deteksi bahasa awal (fallback lokal), terjemahan paralel, dan ringkasan sesi (≥40 kata). |
 | Kondisi SR dan latency | **Sebagian:** pengujian langsung di Ruang Uji (`/testing`) pada CPU lokal sudah dijalankan untuk 10 kalimat Indonesia dan 10 kalimat Inggris (audio bersih vs dengung ventilasi sintetis SNR 10 dB): WER gabungan 21,34% → 24,39%, jeda pemrosesan rata-rata 341,9 ms (bersih) / 647,3 ms (bising) setelah potongan 4 detik. Lihat [MODEL.md](MODEL.md). Uji kebisingan kelas nyata dan evaluasi bersama 5+ pengguna masih diperlukan. |
 | Analisis kesalahan dan biaya | **Sebagian:** hasil dan contoh transkrip tersedia di notebook/Colab. Perlu analisis pola, robustness, training/inference time, memori, ukuran model, hardware, scalability, dan trade-off yang terdokumentasi. |
 | User testing | **Belum terbukti:** belum ditemukan bukti minimal lima target users nyata, tugas, observasi, feedback, analisis, atau persetujuan dosen untuk pengecualian. |

@@ -11,11 +11,18 @@ Dari folder proyek:
 .\.venv\Scripts\python.exe -m uvicorn app.server:app --host 127.0.0.1 --port 8000
 ```
 
-Buka http://127.0.0.1:8000, pilih bahasa pembicara, lalu mulai dan izinkan mikrofon. Tekan berhenti setelah berbicara; audio terakhir diproses sebelum sesi berakhir.
+Buka http://127.0.0.1:8000, gunakan mode **Otomatis (ID / EN)** (bawaan) atau pilih bahasa pembicara secara manual, lalu mulai dan izinkan mikrofon. Tekan berhenti setelah berbicara; audio terakhir diproses sebelum sesi berakhir.
 
-Terjemahan otomatis Indonesia ↔ Inggris tersedia jika server diberi `GEMINI_API_KEY`. Hanya teks yang dikirim ke Gemini. Lihat [cara memakai API key sendiri](../README.md#terjemahan-otomatis-dengan-api-key-gemini-sendiri).
+Jika server diberi `GEMINI_API_KEY`, tersedia tiga fitur Gemini tanpa menghambat transkripsi lokal:
+- **Deteksi bahasa awal (mode Otomatis):** cuplikan 2,5 detik pertama yang bersuara dikirim sekali ke Gemini untuk mengunci bahasa sesi (`id` atau `en`), lalu sisa sesi ditranskrip lokal oleh Whisper Base + LoRA. Tanpa key atau jika Gemini gagal, deteksi otomatis jatuh balik ke Whisper lokal. Pada mode manual, audio 100% tetap lokal.
+- **Terjemahan otomatis Indonesia ↔ Inggris:** setiap potongan transkrip baru diterjemahkan secara paralel ke bahasa satunya.
+- **Ringkasan pasca-rekaman:** setelah sesi berhenti, transkrip dengan minimal 40 kata (dapat diubah lewat `SUMMARY_MIN_WORDS`) diringkas otomatis menjadi 2–4 poin singkat.
 
-Setelah sesi berhenti, pemutar rekaman muncul di halaman. Rekaman tersimpan sementara di memori browser, berisi suara mikrofon asli tanpa noise sintetis yang ditambahkan di server, dan diganti ketika sesi berikutnya selesai. Audio tidak disimpan sebagai file otomatis.
+Lihat [cara memakai API key sendiri](../README.md#terjemahan-otomatis-dengan-api-key-gemini-sendiri).
+
+Setelah sesi berhenti, pemutar **Rekaman sesi** (WAV 16 kHz mono) muncul bersama tombol **Unduh WAV**. Rekaman disusun langsung di memori browser dari suara mikrofon asli tanpa noise sintetis yang ditambahkan di server, dan dibersihkan saat sesi baru dimulai. Audio tidak disimpan sebagai file otomatis.
+
+Di bagian atas ruang transkripsi tersedia panel **Transkrip acuan · WER & CER (opsional)**. Pengguna dapat menempelkan transkrip acuan dan menekan **Submit transkrip** (yang sekaligus mereset hasil transkripsi, terjemahan, pilihan bahasa ke `Otomatis (ID / EN)`, timer, pemutar rekaman, ringkasan, dan skor sebelumnya). **WER** dan **CER** otomatis dihitung saat pengguna menekan **Submit transkrip** atau **Berhenti mendengarkan** apabila transkrip acuan dan hasil transkripsi model keduanya tersedia; jika salah satunya kosong, tidak ada perhitungan yang dijalankan.
 
 Model dasar harus tersedia di `models/whisper-base/`. Checkpoint E3 lama (E2: noise pada notebook 04) harus tersedia di `checkpoints/model_b/notebook_05_v1/E3/latest.pt`; aplikasi memakai `best_adapter` dari checkpoint dan memeriksa bahwa epoch terbaik adalah 6. Model dan checkpoint tidak disimpan di Git.
 
