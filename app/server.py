@@ -315,17 +315,80 @@ def detect_language_whisper(audio: np.ndarray) -> str:
     return "id" if float(logits[id_token]) >= float(logits[en_token]) else "en"
 
 
-def transcribe(audio: np.ndarray, language: str, max_new_tokens: int = 128) -> str:
-    if np.max(np.abs(audio), initial=0.0) < 0.005:
+def is_speech_active(audio: np.ndarray) -> bool:
+    """Deteksi apakah potongan audio benar-benar berisi ucapan (bukan hening/klik sesaat)."""
+    if len(audio) == 0:
+        return False
+    peak = float(np.max(np.abs(audio)))
+    if peak < 0.005:
+        return False
+    frame = SAMPLE_RATE // 5  # jendela 200 ms
+    if len(audio) < frame:
+        rms = float(np.sqrt(np.mean(np.square(audio, dtype=np.float64))))
+        return rms >= 0.002
+    usable = (len(audio) // frame) * frame
+    frames = audio[:usable].reshape(-1, frame)
+    frame_rms = np.sqrt(np.mean(np.square(frames, dtype=np.float64), axis=1))
+    return float(np.max(frame_rms)) >= 0.002
+
+
+def clean_repetition(text: str) -> str:
+    """Hapus pengulangan kata/frasa beruntun (3x+) khas halusinasi decoding."""
+    words = text.strip().split()
+    if len(words) < 3:
+        return text.strip()
+    norm = [w.lower().strip(".,!?;:\"'()[]{}") for w in words]
+    result: list[str] = []
+    i = 0
+    while i < len(words):
+        collapsed = False
+        for n in range(1, min(6, (len(words) - i) // 3 + 1)):
+            phrase = norm[i:i + n]
+            if not any(phrase):
+                continue
+            reps = 1
+            while i + (reps + 1) * n <= len(words) and norm[i + reps * n:i + (reps + 1) * n] == phrase:
+                reps += 1
+            if reps >= 3:
+                result.extend(words[i:i + n])
+                i += reps * n
+                collapsed = True
+                break
+        if not collapsed:
+            result.append(words[i])
+            i += 1
+    return " ".join(result)
+
+
+def transcribe(audio: np.ndarray, language: str, max_new_tokens: int = 64) -> str:
+    if not is_speech_active(audio):
         return ""
     encoded = processor.feature_extractor(audio, sampling_rate=SAMPLE_RATE,
                                           return_tensors="pt", return_attention_mask=True)
     with torch.inference_mode():
-        tokens = model.generate(input_features=encoded.input_features,
-                                attention_mask=encoded.attention_mask,
-                                language={"id": "indonesian", "en": "english"}[language],
-                                task="transcribe", max_new_tokens=max_new_tokens)
-    return processor.tokenizer.batch_decode(tokens, skip_special_tokens=True)[0].strip()
+        output = model.generate(
+            input_features=encoded.input_features,
+            attention_mask=encoded.attention_mask,
+            language={"id": "indonesian", "en": "english"}[language],
+            task="transcribe",
+            max_new_tokens=max_new_tokens,
+            no_repeat_ngram_size=3,
+            repetition_penalty=1.15,
+            return_dict_in_generate=True,
+            output_scores=True,
+        )
+    sequences = output.sequences
+    scores = output.scores
+    if scores:
+        gen_tokens = sequences[0, -len(scores):]
+        logprobs = [
+            float(torch.log_softmax(step_scores[0], dim=-1)[int(tok)].item())
+            for step_scores, tok in zip(scores, gen_tokens)
+        ]
+        if logprobs and (sum(logprobs) / len(logprobs)) < -1.35:
+            return ""
+    text = processor.tokenizer.batch_decode(sequences, skip_special_tokens=True)[0].strip()
+    return clean_repetition(text)
 
 
 def add_synthetic_noise(audio: np.ndarray, rng: np.random.Generator):
@@ -445,7 +508,7 @@ async def stream_audio(websocket: WebSocket):
                 await websocket.send_json({"error": "Ukuran audio tidak valid."})
                 break
             audio = np.frombuffer(payload, dtype="<i2").astype(np.float32) / 32768.0
-            active = np.max(np.abs(audio), initial=0.0) >= 0.005
+            active = is_speech_active(audio)
             if language is None:
                 if not active:
                     await websocket.send_json({"text": transcript, "segment": "", "detecting": True})
