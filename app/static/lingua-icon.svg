@@ -1,20 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
-  <title id="title">Lingua icon</title>
-  <desc id="description">A speech bubble with live audio waves and a translated caption line.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="512" height="512" fill="none" role="img" aria-labelledby="lingua-logo-title lingua-logo-desc">
+  <title id="lingua-logo-title">Lingua</title>
+  <desc id="lingua-logo-desc">Geometric L monogram with three live acoustic waveform bars and a glowing teal signal dot.</desc>
   <defs>
-    <linearGradient id="background" x1="72" y1="48" x2="440" y2="464" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#123B5D"/>
-      <stop offset="1" stop-color="#0A2035"/>
+    <linearGradient id="lingua-bg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#131D26" />
+      <stop offset="100%" stop-color="#090D12" />
     </linearGradient>
-    <linearGradient id="signal" x1="166" y1="178" x2="357" y2="329" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#55DDE0"/>
-      <stop offset="1" stop-color="#9CF6D7"/>
+    <radialGradient id="lingua-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(22 10) rotate(130) scale(20)">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.34" />
+      <stop offset="65%" stop-color="#38BDF8" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#090D12" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="lingua-wave" x1="14" y1="8.5" x2="23" y2="19.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5EEAD4" />
+      <stop offset="55%" stop-color="#2DD4BF" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+    <linearGradient id="lingua-border" x1="3" y1="2" x2="29" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5EEAD4" stop-opacity="0.45" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.28" />
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="116" fill="url(#background)"/>
-  <path d="M104 126c0-24.3 19.7-44 44-44h216c24.3 0 44 19.7 44 44v175c0 24.3-19.7 44-44 44H244l-85.8 66.5c-11.6 9-28.2.7-28.2-14v-52.5h-26c-24.3 0-44-19.7-44-44V126Z" fill="#EAF6FA"/>
-  <path d="M164 250v-40M208 281v-102M252 306V154M296 281V179M340 250v-40" stroke="url(#signal)" stroke-width="24" stroke-linecap="round"/>
-  <path d="M164 326h108" stroke="#123B5D" stroke-width="16" stroke-linecap="round"/>
-  <path d="M308 326h40" stroke="#FFB54C" stroke-width="16" stroke-linecap="round"/>
-  <circle cx="374" cy="326" r="8" fill="#FFB54C"/>
+
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8.25" fill="url(#lingua-bg)" />
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8.25" fill="url(#lingua-glow)" />
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8.25" stroke="url(#lingua-border)" stroke-width="1" />
+
+  <!-- Geometric L frame -->
+  <path
+    d="M8.5 8.2V20.4C8.5 22.1673 9.93269 23.6 11.7 23.6H18.6"
+    stroke="#FAFAFA"
+    stroke-width="2.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Three acoustic waveform bars -->
+  <path
+    d="M14.2 12.2V17M18.2 9V18.6M22.2 12.2V17"
+    stroke="url(#lingua-wave)"
+    stroke-width="2.4"
+    stroke-linecap="round"
+  />
+
+  <!-- Signal accent dot -->
+  <circle cx="23.2" cy="23.6" r="1.8" fill="#2DD4BF" />
 </svg>

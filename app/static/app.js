@@ -36,6 +36,14 @@ const evalWerValue = document.querySelector('#eval-wer-value');
 const evalWerDetail = document.querySelector('#eval-wer-detail');
 const evalCerValue = document.querySelector('#eval-cer-value');
 const evalCerDetail = document.querySelector('#eval-cer-detail');
+const captionStage = document.querySelector('#caption-stage');
+const evalDrawer = document.querySelector('#eval-drawer');
+const evalJump = document.querySelector('#eval-jump');
+const evalJumpDot = document.querySelector('#eval-jump-dot');
+const copySourceBtn = document.querySelector('#copy-source');
+const copyTranslationBtn = document.querySelector('#copy-translation');
+const copySummaryBtn = document.querySelector('#copy-summary');
+const themeToggle = document.querySelector('#theme-toggle');
 
 const DETECT_CHUNK_SAMPLES = 40000; // 2.5 detik pada 16 kHz
 const NORMAL_CHUNK_SAMPLES = 64000; // 4 detik pada 16 kHz
@@ -117,6 +125,7 @@ function calculateWerCerIfReady(referenceText) {
   evalCerValue.textContent = formatPercent(charErrors, refChars.length);
   evalCerDetail.textContent = `${charErrors} kesalahan dari ${refChars.length} karakter acuan`;
   evalResults.hidden = false;
+  if (evalDrawer) evalDrawer.open = true;
   return true;
 }
 
@@ -126,13 +135,15 @@ function resetWorkspaceForNewInput() {
   recordedSamples = [];
   activeLanguage = null;
   source.value = 'auto';
-  sourceCaption.textContent = 'Hasil transkripsi akan muncul di sini.';
+  sourceCaption.textContent = 'Tekan Mulai mendengarkan lalu ucapkan kalimat dalam bahasa Indonesia atau Inggris. Potongan audio 4 detik diproses secara lokal.';
   sourceCaption.classList.add('caption-placeholder');
+  if (copySourceBtn) copySourceBtn.disabled = true;
   translationSession?.controller.abort();
   translationSession = null;
   translationCaption.textContent = '';
   translationCaption.hidden = true;
-  translationStatus.textContent = 'Hasil terjemahan akan muncul di sini.';
+  if (copyTranslationBtn) copyTranslationBtn.disabled = true;
+  translationStatus.textContent = 'Terjemahan otomatis ke bahasa lawan akan muncul di sini saat transkrip berjalan.';
   translationStatus.hidden = false;
   timer.textContent = '00:00';
   resetSummary();
@@ -147,6 +158,7 @@ function handleReferenceSubmit() {
   resetWorkspaceForNewInput();
   submittedReference = nextRef;
   evalSaved.hidden = !submittedReference;
+  if (evalJumpDot) evalJumpDot.hidden = !submittedReference;
   calculateWerCerIfReady(submittedReference);
 }
 
@@ -238,6 +250,7 @@ function setDetectingState(isDetecting, text = 'Mendeteksi bahasa pembicara...')
   detectingText.textContent = text;
   detectingBanner.hidden = !isDetecting;
   badge.classList.toggle('detecting', isDetecting);
+  captionStage?.classList.toggle('is-detecting', isDetecting);
   if (isDetecting) {
     sessionLabel.textContent = 'Mendeteksi bahasa...';
     sourceCaptionLabel.textContent = 'Transkrip · Mendeteksi bahasa...';
@@ -262,6 +275,7 @@ function resetTranslationDisplay(available, language) {
   setTranslationLanguage(language);
   translationCaption.textContent = '';
   translationCaption.hidden = true;
+  if (copyTranslationBtn) copyTranslationBtn.disabled = true;
   translationStatus.hidden = false;
   if (!available) {
     translationStatus.textContent = 'Atur GEMINI_API_KEY untuk mengaktifkan terjemahan.';
@@ -290,6 +304,7 @@ function resetSummary() {
   summaryContent.hidden = true;
   summaryContent.textContent = '';
   summaryMeta.textContent = '';
+  if (copySummaryBtn) copySummaryBtn.hidden = true;
 }
 
 async function runSummary(transcriptText, language, geminiAvailable, minWords) {
@@ -309,6 +324,7 @@ async function runSummary(transcriptText, language, geminiAvailable, minWords) {
   summaryPanel.hidden = false;
   summaryContent.hidden = true;
   summaryContent.textContent = '';
+  if (copySummaryBtn) copySummaryBtn.hidden = true;
   summaryStatus.classList.remove('error');
 
   if (wordCount < minWords) {
@@ -348,6 +364,7 @@ async function runSummary(transcriptText, language, geminiAvailable, minWords) {
     summaryContent.lang = target;
     summaryContent.textContent = result.text;
     summaryContent.hidden = false;
+    if (copySummaryBtn) copySummaryBtn.hidden = !result.text;
   } catch (error) {
     if (controller.signal.aborted) return;
     summaryLoading.hidden = true;
@@ -384,6 +401,7 @@ async function translatePending(session) {
       if (signal.aborted) return;
       translationCaption.textContent = [translationCaption.textContent, result.text].filter(Boolean).join(' ');
       translationCaption.hidden = false;
+      if (copyTranslationBtn) copyTranslationBtn.disabled = !translationCaption.textContent.trim();
     } catch (error) {
       if (signal.aborted) return;
       session.error = 'Sebagian transkrip belum diterjemahkan. ' + (error instanceof TypeError
@@ -432,6 +450,7 @@ function completeSessionAndSummarize() {
   if (referenceForEval && finalTranscript.trim()) {
     submittedReference = referenceForEval;
     evalSaved.hidden = false;
+    if (evalJumpDot) evalJumpDot.hidden = false;
     calculateWerCerIfReady(referenceForEval);
   }
   if (finalTranscript.trim() && (finalLanguage === 'id' || finalLanguage === 'en')) {
@@ -467,9 +486,10 @@ function stopSession(message = defaultNotice, isError = false) {
   recordLabel.textContent = 'Mulai mendengarkan';
   sessionLabel.textContent = 'Siap dimulai';
   badge.classList.remove('active', 'detecting');
+  captionStage?.classList.remove('is-listening', 'is-detecting');
   document.querySelector('#sound-label').textContent = 'Mikrofon belum aktif';
   document.querySelector('#action-title').textContent = 'Siap mendengarkan?';
-  document.querySelector('#action-description').textContent = 'Pastikan mikrofonmu sudah terhubung.';
+  document.querySelector('#action-description').textContent = 'Pastikan mikrofonmu sudah terhubung dan dekat dengan pembicara.';
   setNotice(message, isError);
 }
 
@@ -493,6 +513,8 @@ async function startSession() {
   resetEvalResults();
   recordedSamples = [];
   currentTranscript = '';
+  if (copySourceBtn) copySourceBtn.disabled = true;
+  if (copyTranslationBtn) copyTranslationBtn.disabled = true;
   record.disabled = true;
   recordLabel.textContent = 'Menunggu izin mikrofon...';
   setNotice('Izinkan akses mikrofon di browser untuk melanjutkan.');
@@ -541,6 +563,7 @@ async function startSession() {
           currentTranscript = message.text;
           sourceCaption.classList.remove('caption-placeholder');
           sourceCaption.textContent = message.text;
+          if (copySourceBtn) copySourceBtn.disabled = false;
         }
         if (message.segment && translationSession) {
           translationSession.pending.push(message.segment);
@@ -603,12 +626,13 @@ async function startSession() {
     }, 1000);
     source.disabled = noiseEnabled.disabled = true;
     badge.classList.add('active');
+    captionStage?.classList.add('is-listening');
     sessionLabel.textContent = detectingLanguage ? 'Mendeteksi bahasa...' : 'Mikrofon aktif';
     record.classList.add('stop');
     recordLabel.textContent = 'Berhenti mendengarkan';
     document.querySelector('#sound-label').textContent = 'Mikrofon aktif';
     document.querySelector('#action-title').textContent = 'Mikrofon sedang aktif';
-    document.querySelector('#action-description').textContent = 'Tekan berhenti untuk mematikan mikrofon.';
+    document.querySelector('#action-description').textContent = 'Tekan berhenti untuk mematikan mikrofon dan memproses potongan terakhir.';
     const recordingNotice = noiseEnabled.checked
       ? 'Mikrofon aktif. Noise sintetis diaktifkan untuk pengujian.'
       : 'Mikrofon aktif.';
@@ -620,6 +644,43 @@ async function startSession() {
   }
 }
 
+function setupThemeToggle() {
+  if (!themeToggle) return;
+  const syncThemeMeta = () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    themeToggle.setAttribute('aria-pressed', String(isDark));
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', isDark ? '#07101b' : '#f3f6fa');
+  };
+  syncThemeMeta();
+  themeToggle.addEventListener('click', () => {
+    const nextDark = document.documentElement.getAttribute('data-theme') !== 'dark';
+    document.documentElement.toggleAttribute('data-theme', false);
+    if (nextDark) document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
+    try { localStorage.setItem('lingua-theme', nextDark ? 'dark' : 'light'); } catch (e) {}
+    syncThemeMeta();
+  });
+}
+
+function attachCopyHandler(button, getText) {
+  if (!button) return;
+  let resetTimer = null;
+  button.addEventListener('click', async () => {
+    const value = getText().trim();
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      const label = button.querySelector('span');
+      if (label) {
+        label.textContent = 'Tersalin';
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => { label.textContent = 'Salin'; }, 1800);
+      }
+    } catch (e) {}
+  });
+}
+
 record.addEventListener('click', () => { if (stream) finishCapture(); else startSession(); });
 evalForm.addEventListener('submit', event => {
   event.preventDefault();
@@ -629,9 +690,19 @@ evalClear.addEventListener('click', () => {
   referenceInput.value = '';
   submittedReference = '';
   evalSaved.hidden = true;
+  if (evalJumpDot) evalJumpDot.hidden = true;
   resetEvalResults();
   referenceInput.focus();
 });
+evalJump?.addEventListener('click', () => {
+  if (evalDrawer) evalDrawer.open = true;
+  document.querySelector('#eval-panel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  setTimeout(() => referenceInput.focus(), 180);
+});
+attachCopyHandler(copySourceBtn, () => currentTranscript);
+attachCopyHandler(copyTranslationBtn, () => translationCaption.textContent || '');
+attachCopyHandler(copySummaryBtn, () => summaryContent.textContent || '');
+setupThemeToggle();
 window.addEventListener('pagehide', () => {
   translationSession?.controller.abort();
   summaryController?.abort();

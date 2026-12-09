@@ -64,6 +64,12 @@ function updateControls() {
   ui.stop.disabled = !session?.capturing;
   ui.number.textContent = Math.min(records.length + 1, total);
   ui.record.textContent = attempt ? 'Rekam ulang' : 'Mulai merekam';
+  const progressCount = document.getElementById('test-progress-count');
+  const progressFill = document.getElementById('test-progress-fill');
+  const progressBar = document.getElementById('test-progress-bar');
+  if (progressCount) progressCount.textContent = `${records.length} / ${total}`;
+  if (progressFill) progressFill.style.width = `${Math.round((records.length / total) * 100)}%`;
+  if (progressBar) progressBar.setAttribute('aria-valuenow', String(records.length));
   updateScores();
 }
 
@@ -312,3 +318,21 @@ window.addEventListener('pagehide', () => {
   if (session) closeSession(session, '');
   if (audioUrl) URL.revokeObjectURL(audioUrl);
 });
+
+const themeToggle = document.getElementById('theme-toggle');
+if (themeToggle) {
+  const syncThemeMeta = () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    themeToggle.setAttribute('aria-pressed', String(isDark));
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', isDark ? '#07101b' : '#f3f6fa');
+  };
+  syncThemeMeta();
+  themeToggle.addEventListener('click', () => {
+    const nextDark = document.documentElement.getAttribute('data-theme') !== 'dark';
+    if (nextDark) document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
+    try { localStorage.setItem('lingua-theme', nextDark ? 'dark' : 'light'); } catch (e) {}
+    syncThemeMeta();
+  });
+}
