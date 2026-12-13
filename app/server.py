@@ -494,8 +494,7 @@ async def stream_audio(websocket: WebSocket):
     try:
         options = await websocket.receive_json()
         requested_language = options.get("language")
-        use_noise = options.get("noise", False)
-        if requested_language not in ("auto", "id", "en") or model is None or not isinstance(use_noise, bool):
+        if requested_language not in ("auto", "id", "en") or model is None:
             await websocket.send_json({"error": "Model belum siap atau bahasa tidak valid."})
             return
         language = None if requested_language == "auto" else requested_language
@@ -521,7 +520,7 @@ async def stream_audio(websocket: WebSocket):
                     detector = "whisper"
                 language = detected
                 await websocket.send_json({"language_detected": language, "detector": detector})
-            if use_noise and active:
+            if active:
                 audio = add_synthetic_noise(audio, rng)
             async with model_lock:
                 text = await asyncio.to_thread(transcribe, audio, language) if active else ""

@@ -122,7 +122,6 @@ export function AiChat8VoiceComposer() {
   const [sourceLanguage, setSourceLanguage] = React.useState<SourceLanguage>('auto');
   const [activeLanguage, setActiveLanguage] = React.useState<DetectedLanguage | null>(null);
   const [detectorSource, setDetectorSource] = React.useState<string | null>(null);
-  const [noiseEnabled, setNoiseEnabled] = React.useState(false);
   const [phase, setPhase] = React.useState<SessionPhase>('idle');
   const [elapsedSeconds, setElapsedSeconds] = React.useState(0);
 
@@ -589,7 +588,7 @@ export function AiChat8VoiceComposer() {
 
       await new Promise<void>((resolve, reject) => {
         sessionSocket.onopen = () => {
-          sessionSocket.send(JSON.stringify({ language: requestedLanguage, noise: noiseEnabled }));
+          sessionSocket.send(JSON.stringify({ language: requestedLanguage, noise: true }));
         };
         sessionSocket.onerror = () => reject(new Error('socket'));
         sessionSocket.onmessage = (event) => {
@@ -726,12 +725,6 @@ export function AiChat8VoiceComposer() {
       }, 1000);
 
       setPhase(detectingLanguageRef.current ? 'detecting' : 'listening');
-      if (noiseEnabled) {
-        setAlertMessage({
-          text: 'Noise sintetis 15 dB aktif pada sesi ini untuk pengujian ketahanan model.',
-          isError: false,
-        });
-      }
     } catch (error) {
       if (thisRequest === requestIdRef.current) {
         stopSession(getMicErrorMessage(error));
@@ -744,7 +737,6 @@ export function AiChat8VoiceComposer() {
   }, [
     clearRecording,
     completeSessionAndSummarize,
-    noiseEnabled,
     resetSummary,
     resetTranslationDisplay,
     sendPending,
@@ -1424,33 +1416,18 @@ export function AiChat8VoiceComposer() {
               })}
             </div>
 
-            {/* Noise test toggle chip */}
-            <motion.button
-              type="button"
-              role="switch"
-              aria-checked={noiseEnabled}
-              disabled={isBusy}
-              whileTap={{ scale: 0.96 }}
-              onClick={() => setNoiseEnabled((prev) => !prev)}
-              className={cn(
-                'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors disabled:opacity-55',
-                noiseEnabled
-                  ? 'border-signal bg-signal-soft text-signal'
-                  : 'border-control-border/75 bg-surface-elevated text-foreground hover:bg-muted',
-              )}
+            {/* Mandatory noise status chip */}
+            <div
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-signal bg-signal-soft px-2.5 text-xs font-medium text-signal"
+              title="Noise sintetis 15 dB selalu aktif sesuai konfigurasi model E2"
             >
               <AudioLines className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Noise uji 15 dB</span>
+              <span>Noise 15 dB · Aktif</span>
               <span
-                className={cn(
-                  'ml-0.5 inline-block h-1.5 w-1.5 rounded-full transition-colors',
-                  noiseEnabled
-                    ? 'bg-signal shadow-[0_0_6px_var(--accent-signal)]'
-                    : 'bg-muted-foreground/45',
-                )}
+                className="ml-0.5 inline-block h-1.5 w-1.5 rounded-full bg-signal shadow-[0_0_6px_var(--accent-signal)]"
                 aria-hidden="true"
               />
-            </motion.button>
+            </div>
 
             {/* WER & CER reference transcript chip */}
             <div
