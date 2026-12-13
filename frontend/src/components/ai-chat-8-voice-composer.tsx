@@ -2,7 +2,6 @@ import * as React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
-  AudioLines,
   Check,
   Copy,
   Download,
@@ -588,7 +587,7 @@ export function AiChat8VoiceComposer() {
 
       await new Promise<void>((resolve, reject) => {
         sessionSocket.onopen = () => {
-          sessionSocket.send(JSON.stringify({ language: requestedLanguage, noise: true }));
+          sessionSocket.send(JSON.stringify({ language: requestedLanguage }));
         };
         sessionSocket.onerror = () => reject(new Error('socket'));
         sessionSocket.onmessage = (event) => {
@@ -1229,12 +1228,18 @@ export function AiChat8VoiceComposer() {
               ) : null}
 
               {summary.text ? (
-                <p
+                <ul
                   lang={summary.targetLang ?? undefined}
-                  className="font-[var(--font-caption)] text-sm leading-relaxed text-foreground"
+                  className="list-disc space-y-1.5 pl-5 font-[var(--font-caption)] text-sm leading-relaxed text-foreground"
                 >
-                  {summary.text}
-                </p>
+                  {summary.text
+                    .split(/(?:\r?\n)+|(?<=[.!?])\s+[-•*]\s+/)
+                    .map((line) => line.replace(/^[-•*]\s*/, '').trim())
+                    .filter(Boolean)
+                    .map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                </ul>
               ) : null}
             </motion.section>
           ) : null}
@@ -1414,19 +1419,6 @@ export function AiChat8VoiceComposer() {
                   </button>
                 );
               })}
-            </div>
-
-            {/* Mandatory noise status chip */}
-            <div
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-signal bg-signal-soft px-2.5 text-xs font-medium text-signal"
-              title="Noise sintetis 15 dB selalu aktif sesuai konfigurasi model E2"
-            >
-              <AudioLines className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Noise 15 dB · Aktif</span>
-              <span
-                className="ml-0.5 inline-block h-1.5 w-1.5 rounded-full bg-signal shadow-[0_0_6px_var(--accent-signal)]"
-                aria-hidden="true"
-              />
             </div>
 
             {/* WER & CER reference transcript chip */}

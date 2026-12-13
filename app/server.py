@@ -499,7 +499,6 @@ async def stream_audio(websocket: WebSocket):
             return
         language = None if requested_language == "auto" else requested_language
         await websocket.send_json({"ready": True, "detecting": language is None})
-        rng = np.random.default_rng()
         transcript = ""
         while True:
             payload = await websocket.receive_bytes()
@@ -520,8 +519,6 @@ async def stream_audio(websocket: WebSocket):
                     detector = "whisper"
                 language = detected
                 await websocket.send_json({"language_detected": language, "detector": detector})
-            if active:
-                audio = add_synthetic_noise(audio, rng)
             async with model_lock:
                 text = await asyncio.to_thread(transcribe, audio, language) if active else ""
             segment = text.strip()
