@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   Check,
+  CheckCircle2,
   Copy,
   Download,
   FileAudio,
@@ -10,8 +11,10 @@ import {
   Loader2,
   Mic,
   RotateCcw,
+  Save,
   Sparkles,
   Square,
+  Trash2,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -1062,21 +1065,17 @@ export function AiChat8VoiceComposer() {
                   </span>
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon-sm"
                     disabled={!translationText.trim()}
                     onClick={() => handleCopy('translation', translationText)}
-                    className="h-7 gap-1.5 px-2 text-xs"
+                    aria-label="Salin terjemahan"
+                    title={copiedTarget === 'translation' ? 'Terjemahan tersalin' : 'Salin terjemahan'}
+                    className="h-7 w-7"
                   >
                     {copiedTarget === 'translation' ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                        Tersalin
-                      </>
+                      <Check className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
                     ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                        Salin
-                      </>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
                   </Button>
                 </div>
@@ -1156,10 +1155,11 @@ export function AiChat8VoiceComposer() {
                 <a
                   href={recordingUrl}
                   download="lingua-rekaman.wav"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-control-border bg-surface-elevated px-3 text-xs font-medium text-foreground no-underline transition-colors hover:bg-muted"
+                  aria-label="Unduh WAV"
+                  title="Unduh WAV"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-control-border bg-surface-elevated text-foreground no-underline transition-colors hover:bg-muted"
                 >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  Unduh WAV
+                  <Download className="h-4 w-4" aria-hidden="true" />
                 </a>
               </div>
               <audio controls src={recordingUrl} className="w-full" />
@@ -1190,19 +1190,15 @@ export function AiChat8VoiceComposer() {
                 {summary.text ? (
                   <Button
                     variant="outline"
-                    size="sm"
+                    size="icon-sm"
                     onClick={() => handleCopy('summary', summary.text)}
+                    aria-label="Salin ringkasan"
+                    title={copiedTarget === 'summary' ? 'Ringkasan tersalin' : 'Salin ringkasan'}
                   >
                     {copiedTarget === 'summary' ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                        Tersalin
-                      </>
+                      <Check className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
                     ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                        Salin
-                      </>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
                   </Button>
                 ) : null}
@@ -1294,27 +1290,34 @@ export function AiChat8VoiceComposer() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button type="submit" size="sm">
-                    Simpan acuan &amp; mulai sesi baru
+                  <Button
+                    type="submit"
+                    size="icon-sm"
+                    aria-label="Simpan acuan & mulai sesi baru"
+                    title="Simpan acuan & mulai sesi baru"
+                  >
+                    <Save className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  {transcript.trim() && referenceDraft.trim() ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => {
-                        const trimmed = referenceDraft.trim();
-                        setSubmittedReference(trimmed);
-                        setEvalMetrics(computeWerCer(trimmed, transcript));
-                      }}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    onClick={handleClearReference}
+                    aria-label="Hapus acuan"
+                    title="Hapus acuan"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                  {submittedReference ? (
+                    <Badge
+                      variant="signal"
+                      className="h-8 w-8 justify-center p-0"
+                      aria-label="Acuan tersimpan"
+                      title="Acuan tersimpan"
                     >
-                      Hitung pada transkrip saat ini
-                    </Button>
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    </Badge>
                   ) : null}
-                  <Button type="button" variant="outline" size="sm" onClick={handleClearReference}>
-                    Hapus acuan
-                  </Button>
-                  {submittedReference ? <Badge variant="signal">Acuan tersimpan</Badge> : null}
                 </div>
               </form>
 
